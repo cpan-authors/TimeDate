@@ -55,7 +55,7 @@ sub strftime
 
    $epoch = timelocal(@{$time}[0..5]);
 
-   @$me = gmtime($epoch + tz_offset($tzname));
+   @$me = gmtime($epoch + _zone_offset());
    $me->[9] = $epoch;
   }
  else
@@ -66,6 +66,16 @@ sub strftime
   }
 
  _subs($me,$fmt);
+}
+
+# Offset of $tzname. An unknown zone is formatted as UTC, so it is relabelled UTC:
+# the caller's string never reaches %Z verbatim (GHSA-978p-9q5g-2633).
+sub _zone_offset
+{
+ my $off = tz_offset($tzname);
+ return $off if defined $off;
+ $tzname = 'UTC';
+ return 0;
 }
 
 sub time2str
@@ -85,11 +95,7 @@ sub time2str
    $tzname = sprintf("%+05d",$tzname)
     unless($tzname =~ /\D/);
 
-   # An unknown zone is formatted as UTC, so it is labelled UTC: the caller's
-   # string never reaches %Z verbatim (GHSA-978p-9q5g-2633).
-   my $off = tz_offset($tzname);
-   $tzname = 'UTC' unless defined $off;
-   $time += defined $off ? $off : 0;
+   $time += _zone_offset();
    @$me = gmtime($time);
   }
  else

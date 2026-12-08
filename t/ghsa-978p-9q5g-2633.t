@@ -2,7 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use Time::Zone;
-use Date::Format qw(time2str);
+use Date::Format qw(time2str strftime);
 use Date::Parse qw(str2time);
 use Date::Language;
 use File::Temp qw(tempdir);
@@ -21,8 +21,8 @@ my @tzset_seen;
 }
 
 # (3) a zone that is a path, or that walks out of the zoneinfo tree, never reaches tzset()
-for my $zone ('/tmp/f', '/etc/passwd', '../../../etc/passwd', 'Europe/../../../etc/passwd',
-              './Europe/Paris', "Europe/Paris\n", 'Europe//Paris', 'Europe/', ':/etc/passwd/x') {
+for my $zone ('/tmp/f', '/etc/passwd', ':/etc/passwd', '../../../etc/passwd',
+              'Europe/../../../etc/passwd', ':../etc/passwd', 'Europe/..', "Europe/Paris\n") {
     @tzset_seen = ();
     my $off = tz_offset($zone);
     ok(!defined $off, "tz_offset rejects " . _show($zone));
@@ -39,8 +39,9 @@ for my $zone ('/tmp/f', '/etc/passwd', '../../../etc/passwd', 'Europe/../../../e
 }
 
 # Valid IANA names still work.
-for my $zone (qw(Etc/UTC America/Chicago America/Argentina/Buenos_Aires
-                 America/Port-au-Prince Etc/GMT+5 Etc/GMT-14)) {
+for my $zone ('Etc/UTC', 'America/Chicago', 'America/Argentina/Buenos_Aires',
+              'America/Port-au-Prince', 'Etc/GMT+5', 'Etc/GMT-14', ':America/Chicago',
+              'EST5EDT,M3.2.0/2,M11.1.0') {
     @tzset_seen = ();
     tz_offset($zone);
     ok(scalar(grep { defined && $_ eq $zone } @tzset_seen), "tz_offset still passes $zone to tzset");
@@ -73,7 +74,10 @@ SKIP: {
     my $loaded_before = exists $INC{'Text/Abbrev.pm'};
     my $r = eval { time2str('%Y', 86400 * 365, undef, 'Text::Abbrev') };
     like($@, qr/Bad language/, "time2str croaks on a ::-qualified language");
-    ok(!$loaded_before && !exists $INC{'Text/Abbrev.pm'}, "time2str did not load Text::Abbrev");
+    SKIP: {
+        skip "Text::Abbrev already loaded", 1 if $loaded_before;
+        ok(!exists $INC{'Text/Abbrev.pm'}, "time2str did not load Text::Abbrev");
+    }
 
     eval { Date::Language->new('Text::Abbrev') };
     like($@, qr/Bad language/, "Date::Language->new croaks on a module outside Date::Language::");
@@ -102,6 +106,12 @@ SKIP: {
     is(time2str("%T %Z", 1700000000, "PKT"), "22:13:20 UTC", "unknown abbreviation labelled UTC");
     is(time2str("%T %Z", 1700000000, "EST"), "17:13:20 EST", "known abbreviation unchanged");
     is(time2str("%T %z", 1700000000, "+0530"), "03:43:20 +0530", "numeric offset unchanged");
+
+    my @lt = localtime(1700000000);
+    my $s = strftime("%T %Z", @lt, "EST\r\nX-Injected: 1");
+    unlike($s, qr/[\r\n]|X-INJECTED/i, "strftime %Z carries no text from an unknown zone");
+    like($s, qr/ UTC\z/, "strftime labels an unknown zone UTC");
+    like(strftime("%Z", @lt, "EST"), qr/\AEST\z/, "strftime known abbreviation unchanged");
 }
 
 done_testing;
