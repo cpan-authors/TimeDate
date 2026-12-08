@@ -4,7 +4,7 @@ TimeDate - Date and time formatting subroutines
 
 # VERSION
 
-version 2.35
+version 2.36
 
 # SYNOPSIS
 
@@ -52,7 +52,7 @@ handling for Perl.
 
 # AI POLICY
 
-This project uses AI tools to assist development. Humans review and approve every change before it is merged. See [AI\_POLICY.md](AI_POLICY.md) for details.
+This project uses AI tools to assist development. Humans review and approve every change before it is merged. See [AI\_POLICY.md](https://github.com/cpan-authors/TimeDate/blob/main/AI_POLICY.md) for details.
 
 # SEE ALSO
 
