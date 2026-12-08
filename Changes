@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+2.36      2026-12-08 16:37:38-07:00 America/Denver
+
   * security: GHSA-978p-9q5g-2633 / CVE-2026-123098 - tz_offset(), tz2zone() and
     str2time() no longer pass a zone to tzset() when it is an absolute path
     ("/x" or ":/x"), holds a ".." component or a control character; they return
