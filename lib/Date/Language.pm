@@ -27,13 +27,19 @@ sub new
  my $self = shift;
  my $type = shift || $self;
 
+ $type = ref($type) || $type;
  $type =~ s/^(\w+)$/Date::Language::$1/;
 
- croak "Bad language"
-    unless $type =~ /^[\w:]+$/;
-
- eval "require $type"
-    or croak $@;
+ # Load only a module under Date::Language::; any other class must already be
+ # a loaded Date::Language subclass (GHSA-978p-9q5g-2633).
+ if ($type =~ /^Date::Language(?:::\w+)*$/) {
+   eval "require $type"
+      or croak $@;
+ }
+ else {
+   croak "Bad language"
+      unless $type =~ /^\w+(?:::\w+)+$/ && $type->isa('Date::Language');
+ }
 
  bless [], $type;
 }

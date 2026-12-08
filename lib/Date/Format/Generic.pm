@@ -85,7 +85,11 @@ sub time2str
    $tzname = sprintf("%+05d",$tzname)
     unless($tzname =~ /\D/);
 
-   $time += tz_offset($tzname);
+   # An unknown zone is formatted as UTC, so it is labelled UTC: the caller's
+   # string never reaches %Z verbatim (GHSA-978p-9q5g-2633).
+   my $off = tz_offset($tzname);
+   $tzname = 'UTC' unless defined $off;
+   $time += defined $off ? $off : 0;
    @$me = gmtime($time);
   }
  else

@@ -60,6 +60,7 @@ sub tz2zone (;$$$)
 {
     my($TZ, $time, $isdst) = @_;
 
+    my $from_env = !$TZ;
     $TZ = defined($ENV{'TZ'}) ? ( $ENV{'TZ'} ? $ENV{'TZ'} : 'GMT' ) : ''
         unless $TZ;
 
@@ -79,6 +80,7 @@ sub tz2zone (;$$$)
 
     # Handle IANA timezone names (e.g., "America/Chicago", "Europe/Paris")
     if ($TZ =~ m{/}) {
+        return undef unless $from_env || _is_iana_name($TZ);
         my ($std, $dst_name) = _iana_tzname($TZ);
         $tzn_cache{$TZ} = [ $std, $dst_name ];
         return $isdst ? $dst_name : $std;
@@ -151,6 +153,14 @@ sub calc_off
     }
 
     return $off;
+}
+
+# True when $tz is shaped like an IANA zone name ("Area/Location"): relative, no dot,
+# no empty component, no control character. Anything else would reach tzset() as a
+# file path (GHSA-978p-9q5g-2633).
+sub _is_iana_name {
+    my ($tz) = @_;
+    return $tz =~ m{\A[A-Za-z][A-Za-z0-9_+\-]*(?:/[A-Za-z0-9_+\-]+)+\z};
 }
 
 # Helper: temporarily set TZ to an IANA name, run a block, restore original TZ.
@@ -300,6 +310,7 @@ sub tz_offset (;$$)
 
     # Handle IANA timezone names (e.g., "America/Chicago") before lowercasing
     if ($zone =~ m{/}) {
+        return undef unless _is_iana_name($zone);
         return _iana_offset($zone, $time);
     }
 
