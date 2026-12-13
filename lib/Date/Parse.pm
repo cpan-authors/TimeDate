@@ -93,7 +93,9 @@ sub {
   # ignore day names
   $dtstr =~ s#([\d\w\s])[\.\,]\s#$1 #sog;
   $dtstr =~ s/(?<!\d),|,(?!\d)/ /g;
-  $dtstr =~ s#($daypat)(?![a-zA-Z])(\s+(den\s)?|\s*)# #o;
+  # A leading (?=\S) on a name alternation (no name starts with a space)
+  # turns off perl's trie start scan, quadratic on "janjan..." runs.
+  $dtstr =~ s#(?=\S)($daypat)(?![a-zA-Z])(\s+(den\s)?|\s*)# #o;
   # Time: 12:00 or 12:00:00 with optional am/pm
 
   return unless $dtstr =~ /\S/;
@@ -184,24 +186,24 @@ sub {
     return if length($year) > 2 and $year < 1901;
       }
     }
-    elsif ($dtstr =~ s#\s(\d+)\s*($sufpat)?\s*($monpat)# #o) {
+    elsif ($dtstr =~ s#\s(\d+)\s*(?:($sufpat)\s*)?($monpat)# #o) {
       ($month,$day) = ($month{$3},$1);
     }
-    elsif ($dtstr =~ s#($monpat)\s*(\d+)\s*($sufpat)?\s# #o) {
+    elsif ($dtstr =~ s#(?=\S)($monpat)\s*(\d+)\s*($sufpat)?\s# #o) {
       $month = $month{$1};
       # If the number is > 31 and no four-digit year remains in the string,
       # treat it as a year (e.g. 'December 2009' or 'January 95').
       # If a four-digit year still follows (e.g. 'September 34, 1984'), the
-      # number must be a day — leave it as-is so the range check rejects it.
+      # number must be a day - leave it as-is so the range check rejects it.
       # Save $2 before the lookahead: any regex with no captures resets $2.
       my $num = $2;
       if ($num > 31 && $dtstr !~ /\s\d{4}\s/) { $year = $num } else { $day = $num }
     }
-    elsif ($dtstr =~ s#($monpat)([\/-])(\d+)[\/-]# #o) {
+    elsif ($dtstr =~ s#(?=\S)($monpat)([\/-])(\d+)[\/-]# #o) {
       ($month,$day) = ($month{$1},$3);
     }
 
-    # Date: 961212 (YYMMDD — only consume if month is in range 1-12)
+    # Date: 961212 (YYMMDD - only consume if month is in range 1-12)
 
     elsif ($dtstr =~ /\s(\d\d)(\d\d)(\d\d)\s/o && $2 >= 1 && $2 <= 12) {
       $dtstr =~ s/\s(\d\d)(\d\d)(\d\d)\s/ /;
@@ -267,7 +269,7 @@ sub {
 
   # Reject inputs that produced only a timezone with no date/time components.
   # A bare number like '1' or '+0500' gets consumed by the timezone regex,
-  # leaving no meaningful date or time information — these are not valid dates.
+  # leaving no meaningful date or time information - these are not valid dates.
   return unless defined $hh || defined $mm || defined $ss
              || defined $day || defined $month || defined $year;
 
@@ -334,7 +336,7 @@ sub str2time
  # Time::Local's own windowing varies across versions, so we do it ourselves.
  # Convention: 69-99 -> 1969-1999, 0-68 -> 2000-2068 (POSIX strptime behavior).
  # Note: first-century dates (years 1-99 AD) are not representable through
- # str2time — same limitation as POSIX strptime.
+ # str2time - same limitation as POSIX strptime.
  $year += ($year >= 69 ? 1900 : 2000) if $year < 100;
 
  return undef
