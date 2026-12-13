@@ -8,6 +8,8 @@ Revision history for TimeDate distribution.
   * fix: %z keeps the minus sign for negative offsets under one hour (GH#140)
   * Date::Language::X->strftime called as a class method now uses the
     language (GH#137)
+  * test: t/strftime-epoch.t builds its time lists with localtime(), so it
+    passes in zones east of UTC (GH#146, GH#147, RT#184036)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
