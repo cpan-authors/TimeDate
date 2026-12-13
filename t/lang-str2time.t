@@ -202,4 +202,20 @@ my $lang = Date::Language->new('English');
     }
 }
 
+# --- Exact values: Date::Language must match Date::Parse to the second ---
+
+{
+    my %want = (
+        "31 Dec 69 23:59:59 GMT"     => -1,
+        "1 Jun 2020 23:59:59.5 GMT"  => 1591055999.5,
+        "1 Jun 1969 GMT"             => -18489600,
+    );
+    for my $date (sort keys %want) {
+        is($lang->str2time($date), $want{$date},
+            "Date::Language '$date' => $want{$date}");
+        is(str2time($date), $want{$date},
+            "Date::Parse '$date' => $want{$date}");
+    }
+}
+
 done_testing;
