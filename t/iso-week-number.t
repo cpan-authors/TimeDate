@@ -53,8 +53,11 @@ my @cases = (
     [timegm(0,0,0, 3,0,121), "53", "2021-01-03 (Sun) is week 53 of 2020"],
     [timegm(0,0,0, 4,0,121), "01", "2021-01-04 (Mon) is week 01 of 2021"],
 
-    # 2017: Jan 1 is Sunday → week 52 of 2016 (2016 is leap year)
-    [timegm(0,0,0, 1,0,117), "52", "2017-01-01 (Sun) is week 52 of 2016 (leap year)"],
+    [timegm(0,0,0, 1,0,1993), "53", "1993-01-01 (Fri) is week 53 of 1992 (leap year boundary)"],
+
+    # 2017: Jan 1 is Sunday, after leap year 2016 -- a sanity case, the old
+    # code already returned 52 here (adjusted $thu is 363, below 365)
+    [timegm(0,0,0, 1,0,117), "52", "2017-01-01 (Sun) is week 52 of 2016"],
 );
 
 for my $case (@cases) {
