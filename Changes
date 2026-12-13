@@ -25,6 +25,13 @@ Revision history for TimeDate distribution.
     TRT, IRST, IRDT, AFT, PKT, NPT, WEST); tz_name() keeps every existing
     name, and returns the new name for offsets it used to print as +HHMM
     (+0330, +0430, +0545, +0930, +1030)
+  * Date::Language::str2time() normalizes years like Date::Parse::str2time():
+    a two-digit year 69-99 is 19xx and 00-68 is 20xx, a four-digit year such
+    as 1969 is kept (it was read as 2069), and fractional seconds survive
+    (GH#138)
+  * Date::Language::str2time() honours its third argument (EPOCH) as the
+    reference time for missing date parts, as Date::Parse::str2time() does
+    (GH#136)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
