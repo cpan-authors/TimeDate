@@ -32,6 +32,8 @@ Revision history for TimeDate distribution.
   * Date::Language::str2time() honours its third argument (EPOCH) as the
     reference time for missing date parts, as Date::Parse::str2time() does
     (GH#136)
+  * Date::Language::Arabic: March name fixed, and no ordinal suffix is
+    printed (GH#131)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 

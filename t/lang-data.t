@@ -176,13 +176,24 @@ for my $lang (sort keys %expected) {
     }
 }
 
-# Regression: Arabic March must be مارس (māris), not مسيرة (masira = procession)
+# Regression: Arabic March is maris, not masira (procession); no ordinal suffix
 {
     my $ar = Date::Language->new('Arabic');
-    # Mon Mar  1 12:00:00 1999 UTC — mon=2 (March)
+    # Mon Mar  1 12:00:00 1999 UTC -- mon=2 (March)
     my $mar_time = 920289600;
     is($ar->time2str('%B', $mar_time, 'GMT'), "\x{645}\x{627}\x{631}\x{633}",
-       "Arabic: March is \x{645}\x{627}\x{631}\x{633} (m\x{101}ris), not \x{645}\x{633}\x{64a}\x{631}\x{629} (masira)");
+       "Arabic: March is maris, not masira");
+    is($ar->time2str('%b', $mar_time, 'GMT'), "\x{645}\x{627}\x{631}",
+       "Arabic: short March is mar");
+    is($ar->time2str('%o', $mar_time, 'GMT'), ' 1',
+       "Arabic: day 1 has no ordinal suffix");
+
+    # Wed Mar 31 12:00:00 1999 UTC
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    is($ar->time2str('%o', $mar_time + 30 * 86400, 'GMT'), '31',
+       "Arabic: day 31 has no ordinal suffix");
+    is_deeply(\@warnings, [], "Arabic: day 31 formats without a warning");
 }
 
 done_testing;

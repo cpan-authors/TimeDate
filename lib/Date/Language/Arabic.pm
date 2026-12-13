@@ -18,7 +18,7 @@ our (@DoW, @DoWs, @MoY, @MoYs, @AMPM, @Dsuf, %MoY, %DoW);
 $MoYs[6] = 'يوليو';
 @AMPM = qw(صباحا مساءا);
 
-@Dsuf = ('') x 31;
+@Dsuf = ('') x 32;
 
 Date::Language::_build_lookups();
 
