@@ -6,6 +6,8 @@ Revision history for TimeDate distribution.
     (POSIX::tzset not implemented); the name resolves to undef (GH#149)
 
   * fix: %z keeps the minus sign for negative offsets under one hour (GH#140)
+  * Date::Language::X->strftime called as a class method now uses the
+    language (GH#137)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
