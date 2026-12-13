@@ -10,6 +10,8 @@ Revision history for TimeDate distribution.
     language (GH#137)
   * test: t/strftime-epoch.t builds its time lists with localtime(), so it
     passes in zones east of UTC (GH#146, GH#147, RT#184036)
+  * fix: time2str with a timezone keeps the real epoch, so %G (GPS week) and
+    %z are right at week boundaries (GH#141)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
