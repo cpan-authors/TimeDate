@@ -13,6 +13,9 @@ Revision history for TimeDate distribution.
   * fix: time2str with a timezone keeps the real epoch, so %G (GPS week) and
     %z are right at week boundaries (GH#141)
   * fix: %V gives the right ISO week for 1-3 January after a leap year (GH#133)
+  * fix: %o ordinal suffixes - pad every 31-entry @Dsuf list to 32 so day 31
+    keeps its suffix, and shift Spanish and Occitan by one slot (1ro 2do 3ro,
+    1er 2e)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 

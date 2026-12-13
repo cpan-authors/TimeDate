@@ -22,7 +22,7 @@ our (@DoW, @DoWs, @MoY, @MoYs, @AMPM, @Dsuf, %MoY, %DoW);
 $MoYs[6] = 'jul';
 @AMPM = qw(AM PM);
 
-@Dsuf = ((qw(er e e e e e e e e e)) x 3, 'er', 'e');
+@Dsuf = ('', 'er', ('e') x 30);
 
 Date::Language::_build_lookups();
 
