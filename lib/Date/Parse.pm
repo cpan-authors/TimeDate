@@ -122,8 +122,17 @@ sub {
       return;  # invalid week or day number
     }
   }
+  # ISO compact: YYYYMMDD without delimiter (month and day must be exactly 2 digits)
+  elsif ($dtstr =~ s/\s(\d{4})(\d\d)(\d\d)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\5(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+    ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$2-1,$3,$4,$6,$7,$8);
+  }
+  # Date with explicit delimiter: YYYY[-:]MM[-:]DD
+  elsif ($dtstr =~ s/\s(\d{4})([-:])(\d\d?)\2(\d\d?)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\6(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+    ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$3-1,$4,$5,$7,$8,$9);
+  }
   # ISO 8601 ordinal date: YYYY-DDD (with optional time suffix)
-  # Must be matched before ISO compact to prevent "2025-123" from being mishandled.
+  # Placed after compact and YYYY-MM-DD so a string holding a calendar date
+  # keeps that parse; neither pattern can match YYYY-DDD itself.
   # DDD is the day-of-year (001-366). Delimiter required to avoid false positives
   # with 7-digit numbers.
   elsif ($dtstr =~ s/\s(\d{4})-(\d{3})(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\4(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
@@ -133,8 +142,7 @@ sub {
       # Convert ordinal day to calendar month/day.
       my $jan1_t = timegm(0, 0, 12, 1, 0, $ord_y);
       my @cal = gmtime($jan1_t + ($ord_d - 1) * 86400);
-      # Verify the resulting date is still in the same year (rejects day 366
-      # for non-leap years and day > 365 for leap years past Dec 31).
+      # Rejects day 366 in non-leap years.
       if ($cal[5] + 1900 != $ord_y) {
         return;  # day-of-year out of range for this year
       }
@@ -143,14 +151,6 @@ sub {
     else {
       return;  # invalid day-of-year
     }
-  }
-  # ISO compact: YYYYMMDD without delimiter (month and day must be exactly 2 digits)
-  elsif ($dtstr =~ s/\s(\d{4})(\d\d)(\d\d)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\5(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
-    ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$2-1,$3,$4,$6,$7,$8);
-  }
-  # Date with explicit delimiter: YYYY[-:]MM[-:]DD
-  elsif ($dtstr =~ s/\s(\d{4})([-:])(\d\d?)\2(\d\d?)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\6(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
-    ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$3-1,$4,$5,$7,$8,$9);
   }
 
   # default C++ boost timestamp is effectively %Y-%b-%d %H:%M:%S.%f

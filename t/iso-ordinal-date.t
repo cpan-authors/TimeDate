@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use Date::Parse;
+use Date::Language;
 use POSIX qw(strftime);
 use Time::Local;
 
@@ -102,6 +103,42 @@ sub ordinal_epoch {
     $t = str2time("2025-12-31", "GMT");
     is(strftime("%Y-%m-%d", gmtime($t)), "2025-12-31",
        "YYYY-MM-DD end of year still works");
+}
+
+# Century leap rules: 1900 is not a leap year, 2000 is
+{
+    my $t = str2time("1900-366", "GMT");
+    ok(!defined $t, "1900-366 rejected (1900 is not a leap year)");
+
+    $t = str2time("2000-366", "GMT");
+    is(strftime("%Y-%m-%d", gmtime($t)), "2000-12-31",
+       "2000-366 = Dec 31 2000 (2000 is a leap year)");
+}
+
+# Numeric offset after the time is honoured
+{
+    my $t = str2time("2025-123T10:30:00+05:00");
+    is($t, timegm(0, 30, 10, 3, 4, 2025) - 18000,
+       "2025-123T10:30:00+05:00 applies the +05:00 offset");
+
+    my @parts = strptime("2025-123T10:30:00+05:00");
+    is($parts[6], 18000, "strptime zone = 18000 for +05:00");
+}
+
+# A YYYY-MM-DD date keeps its parse when a later token looks like YYYY-DDD
+{
+    my @t = strptime("1994-06-16 0700-500");
+    is($t[3], 16, "1994-06-16 0700-500: day 16");
+    is($t[4], 5, "1994-06-16 0700-500: month June");
+    is($t[2], "07", "1994-06-16 0700-500: hour 07");
+    is($t[6], -18000, "1994-06-16 0700-500: zone -18000");
+}
+
+# The generated Date::Language parsers read ordinal dates too
+{
+    my @t = Date::Language->new('German')->strptime("2025-060");
+    is($t[3], 1, "German strptime 2025-060: day 1");
+    is($t[4], 2, "German strptime 2025-060: month March");
 }
 
 done_testing;
