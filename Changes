@@ -20,6 +20,7 @@ Revision history for TimeDate distribution.
   * 13-01-2025 and 13/01/2025 parse as 13 January instead of failing (GH#134)
   * test: t/gh10.t skips reliably when the host has no America/Los_Angeles
     data; docs updated (GH#135)
+  * Date::Parse reads ISO 8601 ordinal dates (YYYY-DDD) (GH#132)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
