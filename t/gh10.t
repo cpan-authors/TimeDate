@@ -36,7 +36,7 @@ use Date::Format qw(time2str);
 # the DST flag can false-positive on systems where TZ assignment fails but
 # the host's native timezone happens to have DST at this epoch (GH#99).
 my $has_la_tz = eval {
-    my @lt = localtime(1352019262);    # 2012-11-04 01:04:22 PDT (before fall-back)
+    my @lt = localtime(1352019262);    # 2012-11-04 01:54:22 PDT (before fall-back)
     $lt[8] == 1                        # Expect DST flag = 1 in PDT
     && Time::Zone::calc_off(1352019262) == -7*3600;  # Expect UTC-7 (PDT offset)
 };
