@@ -68,4 +68,22 @@ is( $german->str2time("1 Jan 2024 $deep"), undef, "64 KB nested input rejected b
 my $elapsed = time - $start;
 cmp_ok( $elapsed, '<', 2, "64 KB nested input handled fast (${elapsed}s)" );
 
+# Under the length guard, 499 nested pairs cost about what 499 flat pairs
+# of the same length cost; a quadratic strip makes them 10x+ slower.
+sub best_time {
+    my ($str, $best) = @_;
+    for ( 1 .. 5 ) {
+        my $t0 = time;
+        str2time($str) for 1 .. 40;
+        my $d = time - $t0;
+        $best = $d if !defined $best || $d < $best;
+    }
+    return $best;
+}
+my $nested = "$date " . "(" x 499 . ")" x 499;
+my $flat   = "$date " . "()" x 499;
+is( length $nested, length $flat, "nested and flat inputs have the same length" );
+my ( $t_nested, $t_flat ) = ( best_time($nested), best_time($flat) );
+cmp_ok( $t_nested, '<', 4 * $t_flat, "nested comments strip in linear time (${t_nested}s vs ${t_flat}s)" );
+
 done_testing;
