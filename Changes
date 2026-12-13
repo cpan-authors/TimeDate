@@ -21,6 +21,10 @@ Revision history for TimeDate distribution.
   * test: t/gh10.t skips reliably when the host has no America/Los_Angeles
     data; docs updated (GH#135)
   * Date::Parse reads ISO 8601 ordinal dates (YYYY-DDD) (GH#132)
+  * Time::Zone: add 12 timezone abbreviations (ACST, ACDT, AWST, SAST, EAT,
+    TRT, IRST, IRDT, AFT, PKT, NPT, WEST); tz_name() keeps every existing
+    name, and returns the new name for offsets it used to print as +HHMM
+    (+0330, +0430, +0545, +0930, +1030)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
