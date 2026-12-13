@@ -219,6 +219,7 @@ CONFIG: {
         "ydt"  =>   -8*3600,     # Yukon Daylight
         "hdt"  =>   -9*3600,     # Hawaii Daylight
         "bst"  =>   +1*3600,     # British Summer
+        "west" =>   +1*3600,     # Western European Summer
         "cest" =>   +2*3600,     # Central European Summer (preferred)
         "mest" =>   +2*3600,     # Middle European Summer (alias, kept for compat)
         "metdst" => +2*3600,     # Middle European DST
@@ -226,10 +227,8 @@ CONFIG: {
         "fst"  =>   +2*3600,     # French Summer
         "eest" =>   +3*3600,     # Eastern European Summer
         "msd"  =>   +4*3600,     # Moscow Daylight (historical; Russia abolished DST permanently in Oct 2014)
-        "west" =>   +1*3600,     # Western European Summer
         "irdt" =>   +4*3600+1800,# Iran Daylight
         "wadt" =>   +8*3600,     # West Australian Daylight
-        "awdt" =>   +9*3600,     # Australian Western Daylight
         "kdt"  =>  +10*3600,     # Korean Daylight
         "acdt" =>  +10*3600+1800,# Australian Central Daylight
         "aedt" =>  +11*3600,     # Eastern Australian Daylight
@@ -275,9 +274,9 @@ CONFIG: {
         "swt"   =>  +1*3600,     # Swedish Winter
         "set"   =>  +1*3600,     # Seychelles
         "fwt"   =>  +1*3600,     # French Winter
-        "sast"  =>  +2*3600,     # South African Standard
         "eet"   =>  +2*3600,     # Eastern Europe, USSR Zone 1
         "ukr"   =>  +2*3600,     # Ukraine
+        "sast"  =>  +2*3600,     # South African Standard
         "bt"    =>  +3*3600,     # Baghdad, USSR Zone 2
         "eat"   =>  +3*3600,     # East Africa
         "msk"   =>  +3*3600,     # Moscow (UTC+3; was UTC+4 in 2011-2014 when Russia used permanent DST, reverted Oct 2014)
@@ -285,8 +284,8 @@ CONFIG: {
         "irst"  =>  +3*3600+1800,# Iran Standard
         "aft"   =>  +4*3600+1800,# Afghanistan
         "zp4"   =>  +4*3600,     # USSR Zone 3
-        "pkt"   =>  +5*3600,     # Pakistan Standard
         "zp5"   =>  +5*3600,     # USSR Zone 4
+        "pkt"   =>  +5*3600,     # Pakistan Standard
         "npt"   =>  +5*3600+2700,# Nepal (+5:45)
         "ist"   =>  +5*3600+1800,# Indian Standard
         "zp6"   =>  +6*3600,     # USSR Zone 5

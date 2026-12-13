@@ -106,7 +106,7 @@ SKIP: {
     unlike($out, qr/X-Injected/, "%Z output carries no text from an unknown zone");
     is($out, "Tue, 14 Nov 2023 22:13:20 UTC", "an unknown zone is formatted and labelled as UTC");
 
-    is(time2str("%T %Z", 1700000000, "PKT"), "22:13:20 UTC", "unknown abbreviation labelled UTC");
+    is(time2str("%T %Z", 1700000000, "XYZ"), "22:13:20 UTC", "unknown abbreviation labelled UTC");
     is(time2str("%T %Z", 1700000000, "EST"), "17:13:20 EST", "known abbreviation unchanged");
     is(time2str("%T %z", 1700000000, "+0530"), "03:43:20 +0530", "numeric offset unchanged");
 
