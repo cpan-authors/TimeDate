@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+2.37      2026-12-13 10:27:41-07:00 America/Denver
+
   * security: GHSA-g2g8-x385-9cv3 - str2time() and strptime() strip
     parenthesised comments in one linear pass (nested parens were quadratic)
     and return empty for input longer than 1024 characters
