@@ -1,6 +1,6 @@
 use strict;
 use warnings;
-use Test::More tests => 18;
+use Test::More tests => 20;
 use Date::Parse qw(strptime str2time);
 
 # DD-MM-YYYY (European date format) — the first field exceeds 12,
@@ -34,7 +34,7 @@ is($r[3], 24, "1995-01-24: day = 24");
 is($r[4], 0,  "1995-01-24: month = 0 (January, 0-based)");
 is($r[5], 95, "1995-01-24: year = 95 (1995 - 1900)");
 
-# 13-01-2025 → 13 Jan 2025
+# 13-01-2025 -> 13 Jan 2025
 # Regression: first field = 13 produces $month = 12 (0-indexed),
 # which is > 11 but was NOT > 12 in the old check, so the swap
 # from MM-DD to DD-MM never triggered.
@@ -44,7 +44,13 @@ is($r[4], 0,  "13-01-2025: month = 0 (January, 0-based)");
 is($r[5], 125, "13-01-2025: year = 125 (2025 - 1900)");
 ok(defined str2time("13-01-2025"), "str2time('13-01-2025') is defined");
 
-# 14-02-2025 → 14 Feb 2025 (also affected by off-by-one)
+# 14-02-2025 -> 14 Feb 2025 (a first field of 14 or more already swapped
+# before the fix; kept as a guard on the boundary)
 @r = strptime("14-02-2025");
 is($r[3], 14, "14-02-2025: day = 14");
 is($r[4], 1,  "14-02-2025: month = 1 (February, 0-based)");
+
+# 13/01/2025 -> 13 Jan 2025 (slash separator takes the same swap path)
+@r = strptime("13/01/2025");
+is($r[3], 13, "13/01/2025: day = 13");
+is($r[4], 0,  "13/01/2025: month = 0 (January, 0-based)");

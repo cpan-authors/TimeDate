@@ -17,6 +17,7 @@ Revision history for TimeDate distribution.
     keeps its suffix, and shift Spanish and Occitan by one slot (1ro 2do 3ro,
     1er 2e)
   * %g prints the 2-digit ISO 8601 week-based year (it printed a literal g) (GH#129)
+  * 13-01-2025 and 13/01/2025 parse as 13 January instead of failing (GH#134)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
