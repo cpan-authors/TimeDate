@@ -40,7 +40,7 @@ like($fmt_cls, qr/janvier/i,  "strftime class method: French month name");
 
 # --- Verify time2str also works (already correct, but let's confirm) ---
 
-my $epoch = 1736935800;  # 2025-01-15 10:30:00 UTC
+my $epoch = 1736935800;  # 2025-01-15 10:10:00 UTC
 my $t2s = Date::Language::German->time2str("%A %B", $epoch, "UTC");
 like($t2s, qr/Mittwoch/i, "time2str class method: German weekday name");
 like($t2s, qr/Januar/i,   "time2str class method: German month name");
