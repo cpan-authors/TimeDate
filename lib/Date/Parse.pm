@@ -418,6 +418,9 @@ values C<($ss,$mm,$hh,$day,$month,$year,$zone,$century)>. Elements are only
 defined if they could be extracted from the date string. An empty array is
 returned upon failure.
 
+Both routines treat C<DATE> longer than 1024 characters as a failure, and
+ignore any balanced parenthesised comment in it, nested ones included.
+
 The return values follow the same conventions as Perl's built-in C<localtime>
 and C<gmtime> functions:
 
