@@ -2,6 +2,10 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * security: GHSA-g2g8-x385-9cv3 - str2time() and strptime() strip
+    parenthesised comments in one linear pass (nested parens were quadratic)
+    and return empty for input longer than 1024 characters
+
 2.36      2026-12-08 16:37:38-07:00 America/Denver
 
   * security: GHSA-978p-9q5g-2633 / CVE-2026-123098 - tz_offset(), tz2zone() and

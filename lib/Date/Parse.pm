@@ -71,13 +71,22 @@ my $strptime = <<'ESQ';
 sub {
 
   my $dtstr = lc shift;
+  return if length $dtstr > 1024; # no real date is this long
   my $merid = 24;
 
   my($century,$year,$month,$day,$hh,$mm,$ss,$zone,$dst,$frac);
 
   $zone = tz_offset(shift) if @_;
 
-  1 while $dtstr =~ s#\([^\(\)]*\)# #o;
+  # One pass: each balanced top-level (...) becomes one space, nesting
+  # included; an unmatched "(" or ")" is kept as is.
+  my ($nocomment, @open) = (q{});
+  for my $tok (split /([()])/, $dtstr) {
+    if ($tok eq "(") { push @open, length $nocomment; $nocomment .= $tok }
+    elsif ($tok eq ")" && @open) { substr($nocomment, pop @open) = " " }
+    else { $nocomment .= $tok }
+  }
+  $dtstr = $nocomment;
 
   $dtstr =~ s#(\A|\n|\Z)# #sog;
 
