@@ -2,6 +2,9 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * tz_offset() and tz2zone() return undef for an IANA zone name instead of
+    dying where POSIX::tzset() is not implemented (MSWin32)
+
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
   * security: GHSA-g2g8-x385-9cv3 - str2time() and strptime() strip

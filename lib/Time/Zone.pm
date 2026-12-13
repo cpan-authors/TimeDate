@@ -168,15 +168,16 @@ sub _is_safe_tz {
 }
 
 # Helper: temporarily set TZ to an IANA name, run a block, restore original TZ.
+# Returns an empty list when tzset() dies (POSIX::tzset is not implemented on
+# MSWin32), so the IANA lookups return undef there instead of croaking.
 sub _with_iana_tz (&$) {
     my ($code, $tz) = @_;
     my $had_tz  = exists $ENV{TZ};
     my $saved   = $ENV{TZ};
     $ENV{TZ} = $tz;
-    tzset();
-    my @result = $code->();
+    my @result = eval { tzset(); 1 } ? $code->() : ();
     if ($had_tz) { $ENV{TZ} = $saved } else { delete $ENV{TZ} }
-    tzset();
+    eval { tzset(); 1 };
     return @result;
 }
 
