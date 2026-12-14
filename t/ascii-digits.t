@@ -4,6 +4,7 @@ use Test::More;
 use Date::Parse qw(str2time strptime);
 use Date::Language;
 use Time::Zone qw(tz_offset);
+use Time::Local qw(timegm);
 
 # Only ASCII 0-9 are date digits. A non-ASCII digit (here Arabic-Indic,
 # U+0660..U+0669) used to match \d and numify to 0, so the year became 2000.
@@ -34,11 +35,20 @@ for my $s (
 is(tz_offset("+\x{0660}\x{0665}\x{0660}\x{0660}"), undef,
    "tz_offset rejects a numeric zone with non-ASCII digits");
 
-# Year 0000 in the ISO ordinal and week-date forms used to give 2000.
+# A year below 1000 in the ISO ordinal and week-date forms used to land in
+# another century (0000 gave 2000, 0500 gave 2400): Time::Local reads it as
+# an offset.
 is(str2time("0000-001", "GMT"),   undef, "0000-001 is rejected");
 is(str2time("0000-W01-1", "GMT"), undef, "0000-W01-1 is rejected");
 is(str2time("0070-001", "GMT"),   undef, "0070-001 is rejected");
 is(str2time("0070-W01-1", "GMT"), undef, "0070-W01-1 is rejected");
+is(str2time("0500-001", "GMT"),   undef, "0500-001 is rejected");
+is(str2time("0500-W01-1", "GMT"), undef, "0500-W01-1 is rejected");
+is(str2time("0999-001", "GMT"),   undef, "0999-001 is rejected");
+is(str2time("0999-W01-1", "GMT"), undef, "0999-W01-1 is rejected");
+is(str2time("1000-W01-1", "GMT"), undef, "1000-W01-1 (30 December 999) is rejected");
+is(str2time("1000-001", "GMT"), timegm(0, 0, 0, 1, 0, 1000), "1000-001 is 1000-01-01");
+is(str2time("1000-W01-3", "GMT"), timegm(0, 0, 0, 1, 0, 1000), "1000-W01-3 is 1000-01-01");
 
 # ASCII forms still parse.
 is(str2time("1970-01-01", "GMT"),   0,     "1970-01-01");

@@ -109,9 +109,9 @@ sub {
   if ($dtstr =~ s/\s([0-9]{4})-?w([0-9][0-9])-?([0-9])(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\5([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     my($wk_y,$wk_n,$wk_d) = ($1,$2,$3);
     ($hh,$mm,$ss,$frac) = ($4,$6,$7,$8);
-    # Validate: year 100 or later (a four-digit year below 0100 would be
-    # windowed into another century), week 1-53, day 1-7
-    if ($wk_y >= 100 && $wk_n >= 1 && $wk_n <= 53 && $wk_d >= 1 && $wk_d <= 7) {
+    # Validate: year 1000 or later (Time::Local reads a year below 1000 as
+    # an offset, so it would land in another century), week 1-53, day 1-7
+    if ($wk_y >= 1000 && $wk_n >= 1 && $wk_n <= 53 && $wk_d >= 1 && $wk_d <= 7) {
       # Convert ISO week date to calendar date.
       # Jan 4 is always in ISO week 1. Find its ISO day-of-week,
       # then compute the target ordinal day and derive month/day.
@@ -120,6 +120,7 @@ sub {
       my $ordinal = 4 + ($wk_n - 1) * 7 + $wk_d - $jan4_dow;
       my @cal = gmtime($jan4_t + ($ordinal - 4) * 86400);
       ($year,$month,$day) = ($cal[5] + 1900, $cal[4], $cal[3]);
+      return if $year < 1000;  # 1000-W01-1 starts in December 999
     }
     else {
       return;  # invalid year, week or day number
@@ -141,7 +142,7 @@ sub {
   elsif ($dtstr =~ s/\s([0-9]{4})-([0-9]{3})(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\4([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     my($ord_y,$ord_d) = ($1,$2);
     ($hh,$mm,$ss,$frac) = ($3,$5,$6,$7);
-    return if $ord_y < 100;  # a four-digit year below 0100 would be windowed
+    return if $ord_y < 1000;  # Time::Local reads a year below 1000 as an offset
     my @md = _ordinal_to_md($ord_y, $ord_d)
       or return;  # day-of-year out of range for this year
     ($year,$month,$day) = ($ord_y, @md);

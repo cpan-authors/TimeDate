@@ -23,8 +23,8 @@ Revision history for TimeDate distribution.
   * fix: str2time, strptime and tz_offset accept only ASCII 0-9 as digits;
     a non-ASCII digit (e.g. Arabic-Indic "\x{661}\x{669}\x{667}\x{660}-01-01")
     numified to 0 and parsed as year 2000 with no warning
-  * fix: ISO ordinal and week dates reject a year below 0100 ("0000-001",
-    "0000-W01-1"), which were windowed into 2000 or another century
+  * fix: ISO ordinal and week dates reject a year below 1000 ("0000-001",
+    "0500-W01-1"), which Time::Local moved into another century (2000, 2400)
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown
