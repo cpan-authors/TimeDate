@@ -135,7 +135,7 @@ for my $lang (sort keys %expected) {
         Danish             => [" 1st", " 2nd", " 3rd", "31st"],
         Dutch              => [" 1e", " 2e", " 3e", "31e"],
         English            => [" 1st", " 2nd", " 3rd", "31st"],
-        Finnish            => [" 1e", " 2e", " 3e", "31e"],
+        Finnish            => [" 1.", " 2.", " 3.", "31."],
         French             => [" 1er", " 2e", " 3e", "31e"],
         Gedeo              => [" 1st", " 2nd", " 3rd", "31st"],
         German             => [" 1.", " 2.", " 3.", "31."],
@@ -154,7 +154,7 @@ for my $lang (sort keys %expected) {
         Sidama             => [" 1st", " 2nd", " 3rd", "31st"],
         Somali             => [" 1st", " 2nd", " 3rd", "31st"],
         Spanish            => [" 1ro", " 2do", " 3ro", "31ro"],
-        Swedish            => [" 1e", " 2e", " 3e", "31e"],
+        Swedish            => [" 1:a", " 2:a", " 3:e", "31:a"],
         Tigrinya           => [" 1\x{12ed}", " 2\x{12ed}", " 3\x{12ed}", "31\x{12ed}"],
         TigrinyaEritrean   => [" 1\x{12ed}", " 2\x{12ed}", " 3\x{12ed}", "31\x{12ed}"],
         TigrinyaEthiopian  => [" 1\x{12ed}", " 2\x{12ed}", " 3\x{12ed}", "31\x{12ed}"],
@@ -169,6 +169,17 @@ for my $lang (sort keys %expected) {
             is($obj->time2str('%o', $days[$i], 'GMT'), $ordinal{$lang}[$i],
                "$lang: %o day $day");
         }
+    }
+}
+
+# Regression: Swedish %o is ":a" for days ending in 1 or 2 (except 11 and 12), ":e" otherwise
+{
+    my $sv = Date::Language->new('Swedish');
+    my %want = (11 => "11:e", 12 => "12:e", 13 => "13:e", 21 => "21:a", 22 => "22:a", 23 => "23:e");
+    for my $day (sort { $a <=> $b } keys %want) {
+        # Jan <day> 2025, 00:00:00 UTC
+        is($sv->time2str('%o', 1735689600 + ($day - 1) * 86400, 'GMT'), $want{$day},
+           "Swedish: %o day $day");
     }
 }
 
