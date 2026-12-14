@@ -22,18 +22,37 @@ for my $zone ('Foo/Bar', 'Etc/Unknown', 'America/Nowhere') {
         "time2str labels unknown '$zone' as UTC");
 }
 
-# UTC-like IANA names are still valid zones
-for my $zone ('Etc/UTC', 'Etc/GMT', 'Etc/Zulu', 'Africa/Abidjan') {
-    is(tz_offset($zone, $t), 0, "tz_offset('$zone') is 0");
-    ok(defined tz2zone($zone, $t, 0), "tz2zone('$zone') is defined");
+# A zone given through $ENV{TZ} that the C library cannot load really is UTC
+{
+    local $ENV{TZ} = 'Foo/Bar';
+    is(tz2zone(), 'UTC', "tz2zone() names an unloadable \$ENV{TZ} UTC");
 }
 
-# (2) IANA names keep their case
-is(time2str("%T %Z %z", $t, "America/Chicago"), "16:13:20 America/Chicago -0600",
-    "time2str keeps the case of an IANA name");
-my @lt = localtime($t);
-is(strftime("%Z %z", @lt, "America/Chicago"), "America/Chicago -0600",
-    "strftime keeps the case of an IANA name");
+# Valid IANA names need the zone data installed
+my $has_tzdata = do {
+    local $ENV{TZ} = 'America/Chicago';
+    POSIX::tzset();
+    (POSIX::tzname())[0] eq 'CST';
+};
+POSIX::tzset();
+
+SKIP: {
+    skip "IANA zone data not installed", 10 unless $has_tzdata;
+
+    # UTC-like IANA names are still valid zones
+    for my $zone ('Etc/UTC', 'Etc/GMT', 'Etc/Zulu', 'Africa/Abidjan') {
+        is(tz_offset($zone, $t), 0, "tz_offset('$zone') is 0");
+        ok(defined tz2zone($zone, $t, 0), "tz2zone('$zone') is defined");
+    }
+
+    # (2) IANA names keep their case
+    is(time2str("%T %Z %z", $t, "America/Chicago"), "16:13:20 America/Chicago -0600",
+        "time2str keeps the case of an IANA name");
+    my @lt = localtime($t);
+    is(strftime("%Z %z", @lt, "America/Chicago"), "America/Chicago -0600",
+        "strftime keeps the case of an IANA name");
+}
+
 is(time2str("%T %Z", $t, "est"), "17:13:20 EST", "abbreviations are still upper-cased");
 
 done_testing;

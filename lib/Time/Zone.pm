@@ -87,6 +87,8 @@ sub tz2zone (;$$$)
     if ($TZ =~ m{/}) {
         return undef unless $from_env || _is_safe_tz($TZ);
         my ($std, $dst_name) = _iana_tzname($TZ);
+        # The C library could not load the zone: the process runs on UTC
+        ($std, $dst_name) = ('UTC', 'UTC') if $from_env && !defined $std;
         $tzn_cache{$TZ} = [ $std, $dst_name ];
         return $isdst ? $dst_name : $std;
     }
