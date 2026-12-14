@@ -48,7 +48,8 @@ sub strftime
 
  if(defined $tzname)
   {
-   $tzname = uc $tzname;
+   # IANA names ("America/Chicago") are case-sensitive file names (GH#145).
+   $tzname = uc $tzname unless $tzname =~ m{/};
 
    $tzname = sprintf("%+05d",$tzname)
     unless($tzname =~ /\D/);
@@ -90,7 +91,8 @@ sub time2str
 
  if(defined $tzname)
   {
-   $tzname = uc $tzname;
+   # IANA names ("America/Chicago") are case-sensitive file names (GH#145).
+   $tzname = uc $tzname unless $tzname =~ m{/};
 
    $tzname = sprintf("%+05d",$tzname)
     unless($tzname =~ /\D/);
