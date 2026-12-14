@@ -206,13 +206,20 @@ sub _iana_offset {
 
 my @ZONEINFO_DIRS = ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo');
 
+# True when $tz has the IANA Area/Location shape ("America/Chicago",
+# ":Etc/GMT+5"); POSIX rule strings ("EST5EDT,M3.2.0/2,M11.1.0") do not.
+sub _is_iana_name {
+    my ($tz) = @_;
+    return $tz =~ m{\A:?[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_+\-]+)+\z} ? 1 : 0;
+}
+
 # True when $tz is an Area/Location name with no zone file in any zoneinfo
 # directory, so libc silently used UTC (GH#145). POSIX rule strings and hosts
 # without a zoneinfo directory are left to libc. $tz already passed _is_safe_tz.
 sub _iana_unknown {
     my ($tz) = @_;
+    return 0 unless _is_iana_name($tz);
     (my $name = $tz) =~ s/\A://;
-    return 0 unless $name =~ m{\A[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_+\-]+)+\z};
     my @dirs = grep { defined && m{\A/} && -d } ($ENV{TZDIR}, @ZONEINFO_DIRS);
     return 0 unless @dirs;
     return !grep { -f "$_/$name" } @dirs;
