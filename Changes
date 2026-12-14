@@ -2,6 +2,12 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
+    instead of the C library's silent UTC fallback, so time2str labels it
+    UTC (GH#145)
+  * fix: time2str and strftime no longer upper-case an IANA zone name, so
+    "America/Chicago" resolves on case-sensitive file systems (GH#145)
+
   * fix: Time::Zone no longer dies on MSWin32 for an IANA zone name
     (POSIX::tzset not implemented); the name resolves to undef (GH#149)
 

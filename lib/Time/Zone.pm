@@ -194,12 +194,28 @@ sub _iana_tzname {
     return ($std, $dst);
 }
 
-# Return the UTC offset in seconds for an IANA timezone string at a given time.
+# Return the UTC offset in seconds for an IANA timezone string at a given time,
+# or undef when the C library fell back to UTC for a zone it could not load.
 sub _iana_offset {
     my ($tz, $time) = @_;
     $time = time() unless $time;
     my ($off) = _with_iana_tz { calc_off($time) } $tz;
+    return undef if defined $off && $off == 0 && _iana_unknown($tz);
     return $off;
+}
+
+my @ZONEINFO_DIRS = ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo');
+
+# True when $tz is an Area/Location name with no zone file in any zoneinfo
+# directory, so libc silently used UTC (GH#145). POSIX rule strings and hosts
+# without a zoneinfo directory are left to libc. $tz already passed _is_safe_tz.
+sub _iana_unknown {
+    my ($tz) = @_;
+    (my $name = $tz) =~ s/\A://;
+    return 0 unless $name =~ m{\A[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_+\-]+)+\z};
+    my @dirs = grep { defined && m{\A/} && -d } ($ENV{TZDIR}, @ZONEINFO_DIRS);
+    return 0 unless @dirs;
+    return !grep { -f "$_/$name" } @dirs;
 }
 
 # constants
