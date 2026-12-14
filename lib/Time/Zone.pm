@@ -429,7 +429,7 @@ sub tz_offset (;$$)
 
     $zone = lc $zone;
 
-    if($zone =~ /^(([\-\+])\d\d?)(\d\d)$/) {
+    if($zone =~ /^(([\-\+])[0-9][0-9]?)([0-9][0-9])$/) {
         my $v = $2 . $3;
         return $1 * 3600 + $v * 60;
     } elsif (exists $dstZone{$zone} && ($dst || !exists $Zone{$zone})) {
