@@ -16,6 +16,7 @@ Revision history for TimeDate distribution.
   * fix: %o ordinal suffixes - pad every 31-entry @Dsuf list to 32 so day 31
     keeps its suffix, and shift Spanish and Occitan by one slot (1ro 2do 3ro,
     1er 2e)
+  * %g prints the 2-digit ISO 8601 week-based year (it printed a literal g) (GH#129)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
