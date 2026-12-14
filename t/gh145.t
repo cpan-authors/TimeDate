@@ -37,6 +37,9 @@ is(tz_offset('GMT0BST,M3.5.0/1,M10.5.0', $t), 0, 'POSIX rule string with "/" sti
 
 # (2) IANA names keep their case
 is(time2str('%T %z', $t, 'America/Chicago'), '16:13:20 -0600', 'America/Chicago is -0600 in November');
+# A summer epoch shifts by the summer offset whatever the date the suite runs.
+is(time2str('%T %z', 1690000000, 'America/Chicago'), '23:26:40 -0500', 'America/Chicago is -0500 in July');
+is(time2str('%T %z', 1690000000, 'Europe/Paris'), '06:26:40 +0200', 'Europe/Paris is +0200 in July');
 is(time2str('%Z', $t, 'America/Chicago'), 'America/Chicago', '%Z keeps the IANA name as given');
 is(time2str('%T %z', $t, 'Europe/Paris'), '23:13:20 +0100', 'Europe/Paris is +0100 in November');
 is(time2str('%T %z', $t, 'Asia/Kolkata'), '03:43:20 +0530', 'Asia/Kolkata is +0530');
