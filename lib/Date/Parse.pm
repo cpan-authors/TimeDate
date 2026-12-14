@@ -173,6 +173,8 @@ sub {
       if ($5) {
     $year = $5;
     # Possible match for 1995-01-24 or 31-12-2023
+    # $month is 0-based ($1 - 1): 0..11 is a real month, so 12-01-2025
+    # stays MM-DD (1 Dec). A first field of 13 or more cannot be a month.
     if ($month > 11) {
       if ($1 > 31) {
         # YYYY-MM-DD (mainframe date format)
