@@ -100,7 +100,16 @@ our @EXPORT = qw(tz2zone tz_local_offset tz_offset tz_name);
 
 # Parts stolen from code by Paul Foley <paul@ascent.com>
 
-my %tzn_cache;
+# tz2zone memo keyed by caller input: emptied once it reaches $TZN_CACHE_MAX
+# entries, so attacker-chosen zone strings cannot grow it without limit.
+our %tzn_cache;
+my $TZN_CACHE_MAX = 1024;
+
+sub _tzn_cache_store {
+    my ($key, $std, $dst) = @_;
+    %tzn_cache = () if keys %tzn_cache >= $TZN_CACHE_MAX;
+    $tzn_cache{$key} = [ $std, $dst ];
+}
 
 # POSIX::tzset() dies on platforms that lack it (MSWin32): IANA names then
 # resolve to undef, like an unknown zone (GH#149).
@@ -124,7 +133,7 @@ sub tz2zone (;$$$)
         ($j, $j, $j, $j, $j, $j, $j, $j, $isdst) = localtime($time);
     }
 
-    if (defined $tzn_cache{$TZ}->[$isdst]) {
+    if (exists $tzn_cache{$TZ} && defined $tzn_cache{$TZ}->[$isdst]) {
         return $tzn_cache{$TZ}->[$isdst];
     }
 
@@ -132,7 +141,7 @@ sub tz2zone (;$$$)
     if ($TZ =~ m{/}) {
         return undef unless $from_env || _is_safe_tz($TZ);
         my ($std, $dst_name) = _iana_tzname($TZ);
-        $tzn_cache{$TZ} = [ $std, $dst_name ];
+        _tzn_cache_store($TZ, $std, $dst_name);
         return $isdst ? $dst_name : $std;
     }
 
@@ -147,9 +156,9 @@ sub tz2zone (;$$$)
         ) {
         my $dsttz = defined($4) ? $4 : $1;
         $TZ = $isdst ? $dsttz : $1;
-        $tzn_cache{$TZ} = [ $1, $dsttz ];
+        _tzn_cache_store($TZ, $1, $dsttz);
     } else {
-        $tzn_cache{$TZ} = [ $TZ, $TZ ];
+        _tzn_cache_store($TZ, $TZ, $TZ);
     }
     return $TZ;
 }

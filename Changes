@@ -17,6 +17,9 @@ Revision history for TimeDate distribution.
   * fix: str2time and strptime read an undef ZONE (passed only to reach
     EPOCH) as no zone, so the date uses the local offset at that date, not
     today's; Date::Language::str2time had the same bug
+  * fix: tz2zone bounds its zone-name cache at 1024 entries (emptied when
+    full) and no longer autovivifies an entry on lookup, so a long-running
+    process fed distinct zone strings no longer grows memory without limit
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown
