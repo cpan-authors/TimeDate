@@ -36,9 +36,11 @@ C<tz_name()> determines the name of the timezone based on its offset
 =head2 IANA zone names
 
 C<tz_offset()> and C<tz2zone()> also accept an IANA zone name, such as
-C<"America/Chicago"> or C<"Europe/Paris">: any zone containing a C</>.
-The lookup sets C<$ENV{TZ}> and calls C<POSIX::tzset()>, so it needs the
-system zoneinfo database; C<TZ> is restored afterwards.
+C<"America/Chicago"> or C<"Europe/Paris">: any zone containing a C</> is
+treated as one.  The lookup sets C<$ENV{TZ}> and calls C<POSIX::tzset()>, so
+it needs the system zoneinfo database; C<TZ> is restored afterwards.  An
+absolute path, a C<..> component or a control character is refused: both
+functions return C<undef>.
 
 =over 4
 
@@ -55,11 +57,14 @@ DST flag at C<$time>, not the named zone's, so pass C<$isdst> when they differ.
 
 =item *
 
-An unknown name (no file for it in C<$ENV{TZDIR}>, F</usr/share/zoneinfo>,
-F</usr/lib/zoneinfo> or F</usr/share/lib/zoneinfo>) makes C<tz_offset()>
-return C<undef>.  Check for it before doing arithmetic with the result.
-C<tz2zone()> still returns whatever name the C library reports (often
-C<UTC>).  A host with none of those directories is left to the C library.
+An unknown Area/Location name such as C<"Foo/Bar"> (letters, digits, C<_>,
+C<+> and C<-> between slashes, with no file for it in C<$ENV{TZDIR}> when
+absolute, F</usr/share/zoneinfo>, F</usr/lib/zoneinfo> or
+F</usr/share/lib/zoneinfo>) makes C<tz_offset()> return C<undef>.  Check for
+it before doing arithmetic with the result.  Any other string with a C</>,
+and any name on a host with none of those directories, is left to the C
+library, which usually falls back to UTC (offset 0).  C<tz2zone()> returns
+whatever name the C library reports (often C<UTC>).
 
 =item *
 
