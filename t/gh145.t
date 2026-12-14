@@ -23,6 +23,7 @@ plan skip_all => 'IANA time zones are not available on this host' unless $has_ia
 # (1) unknown zone
 ok(!defined tz_offset('Foo/Bar', $t), 'tz_offset("Foo/Bar") is undef');
 ok(!defined tz_offset('Nowhere/Atlantis', $t), 'tz_offset("Nowhere/Atlantis") is undef');
+ok(!defined tz_offset(':Foo/Bar', $t), 'tz_offset(":Foo/Bar") is undef');
 is(time2str('%Z %z', $t, 'Foo/Bar'), 'UTC +0000', 'time2str labels an unknown zone UTC');
 is(time2str('%T', $t, 'Foo/Bar'), '22:13:20', 'time2str formats an unknown zone as UTC time');
 
@@ -42,7 +43,9 @@ is(time2str('%T %z', $t, 'Asia/Kolkata'), '03:43:20 +0530', 'Asia/Kolkata is +05
 my @lt = localtime $t;
 is(strftime('%z', @lt, 'America/Chicago'), '-0600', 'strftime keeps the IANA name case');
 
-# Abbreviations are still upper-cased (existing behaviour).
+# Abbreviations and POSIX rule strings are still upper-cased (existing behaviour).
+is(time2str('%T %z', $t, 'est5edt,m3.2.0/2,m11.1.0'), '17:13:20 -0500',
+   'a lowercase POSIX rule string with "/" is still upper-cased');
 is(time2str('%Z %z', $t, 'est'), 'EST -0500', 'an abbreviation is still upper-cased');
 
 done_testing;
