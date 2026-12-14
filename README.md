@@ -4,7 +4,7 @@ TimeDate - Date and time formatting subroutines
 
 # VERSION
 
-version 2.37
+version 2.38
 
 # SYNOPSIS
 
