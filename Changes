@@ -2,77 +2,62 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
-  * docs: document IANA zone names in Time::Zone, time2str and str2time
-  * test: t/str2time-epoch.t expects the reference epoch's local date, so it
-    passes in zones at UTC+12 and later (Pacific/Auckland, Etc/GMT-14)
-  * fix: tz_offset returns undef for a zone with "/" that is neither an
-    Area/Location name nor a POSIX rule string ("America/Chicago/",
-    "<script>/x"), or an Area/Location name with no zone file whose prefix
-    libc reads as a POSIX rule ("EST5/x"), so time2str labels it UTC
-    instead of echoing it in %Z; str2time with such a zone now uses local
-    time, as for an unknown zone
-  * fix: an IANA zone lookup restores the caller's TZ (and re-runs tzset)
-    even when it dies, e.g. under a $SIG{__WARN__} handler that dies; zone
-    names with non-ASCII characters are rejected before reaching setenv
-  * fix: str2time and strptime read an undef ZONE (passed only to reach
-    EPOCH) as no zone, so the date uses the local offset at that date, not
-    today's; Date::Language::str2time had the same bug
-  * fix: tz2zone bounds its zone-name cache at 1024 entries (emptied when
-    full) and no longer autovivifies an entry on lookup, so a long-running
-    process fed distinct zone strings no longer grows memory without limit
-  * fix: str2time, strptime and tz_offset accept only ASCII 0-9 as digits;
-    a non-ASCII digit (e.g. Arabic-Indic "\x{661}\x{669}\x{667}\x{660}-01-01")
-    numified to 0 and parsed as year 2000 with no warning
-  * fix: ISO ordinal and week dates reject a year below 1000 ("0000-001",
-    "0500-W01-1"), which Time::Local moved into another century (2000, 2400)
-  * fix: Time::Zone treats epoch 0 (1970-01-01T00:00:00Z) as a time, not
-    as "now": tz_offset, tz_local_offset and tz2zone default to the current
-    time only for an undefined or empty time argument
-  * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
-    instead of the C library's silent UTC fallback, so time2str labels it
-    UTC; str2time with such a zone now uses local time, as for an unknown
-    abbreviation (GH#145)
-  * fix: time2str and strftime no longer upper-case an IANA zone name, so
-    "America/Chicago" resolves on case-sensitive file systems (GH#145)
-  * fix: time2str and strftime shift the time by the zone's offset at the
-    formatted epoch, not at the current time, so %T agrees with %z across
-    DST (GH#145)
-  * fix: Swedish and Finnish %o ordinal suffixes (1:a 2:a 3:e; 1. 2. 3.) (GH#154)
-  * fix: tz_name() keeps the minus sign for negative offsets under one hour
-    (GH#153)
-
+  * compat: %Z prints an IANA zone name as given ("America/Chicago"); it was
+    upper-cased ("AMERICA/CHICAGO"), and on case-sensitive file systems the
+    zone was not found and the time was silently UTC (GH#145)
+  * compat: tz_offset() returns undef for a zone it cannot resolve: an
+    unknown Area/Location name ("Foo/Bar") or a malformed string with "/"
+    ("America/Chicago/"); it returned the C library's UTC fallback, 0.
+    time2str() labels such a zone UTC, and str2time() with it uses local
+    time, as for an unknown abbreviation (GH#145, GH#164)
+  * compat: tz_name() returns a name for offsets it printed as +HHMM:
+    irst (+0330), aft and irdt (+0430), npt (+0545), acst (+0930),
+    acdt (+1030); every existing name is unchanged (GH#130)
+  * compat: Date::Language::str2time() reads a four-digit year as given (1969
+    was 2069) and two-digit years like Date::Parse::str2time() (GH#138)
+  * feat: %g prints the 2-digit ISO 8601 week-based year (GH#152)
+  * feat: Date::Parse reads ISO 8601 ordinal dates (YYYY-DDD) (GH#132)
+  * feat: Time::Zone knows 12 more abbreviations: ACST, ACDT, AWST, SAST, EAT,
+    TRT, IRST, IRDT, AFT, PKT, NPT, WEST (GH#130)
+  * feat: Date::Language::str2time() honours its EPOCH argument and keeps
+    fractional seconds, like Date::Parse::str2time() (GH#136, GH#138)
+  * fix: time2str() and strftime() shift the time by the zone's offset at the
+    formatted epoch, not now, so %T agrees with %z across DST (GH#161)
+  * fix: Time::Zone treats epoch 0 as 1970-01-01T00:00:00Z, not as "now"
+    (GH#168)
+  * fix: str2time() and strptime() read an undef ZONE (passed only to reach
+    EPOCH) as no zone; it applied today's local offset (GH#167)
+  * fix: str2time(), strptime() and tz_offset() accept only ASCII 0-9 as
+    digits; a non-ASCII digit parsed as year 2000 with no warning, and ISO
+    ordinal and week dates reject a year below 1000 (GH#171)
+  * fix: an IANA zone lookup restores TZ even when it dies (e.g. under a
+    $SIG{__WARN__} handler that dies), and rejects non-ASCII zone names
+    (GH#162)
+  * fix: tz2zone() bounds its zone-name cache at 1024 entries, so a process
+    fed distinct zone strings no longer grows without limit (GH#166)
   * fix: Time::Zone no longer dies on MSWin32 for an IANA zone name
     (POSIX::tzset not implemented); the name resolves to undef (GH#149)
-
-  * fix: %z keeps the minus sign for negative offsets under one hour (GH#140)
-  * Date::Language::X->strftime called as a class method now uses the
+  * fix: 13-01-2025 and 13/01/2025 parse as 13 January instead of failing;
+    a first field of 12 or less stays the month (GH#134)
+  * fix: %V gives the right ISO week for 1-3 January after a leap year
+    (GH#133)
+  * fix: %z and tz_name() keep the minus sign for negative offsets under one
+    hour (GH#140, GH#153)
+  * fix: time2str() with a zone keeps the real epoch, so %G (GPS week) and %z
+    are right at week boundaries (GH#141)
+  * fix: Date::Language::X->strftime() called as a class method uses the
     language (GH#137)
-  * test: t/strftime-epoch.t builds its time lists with localtime(), so it
-    passes in zones east of UTC (GH#146, GH#147, RT#184036)
-  * fix: time2str with a timezone keeps the real epoch, so %G (GPS week) and
-    %z are right at week boundaries (GH#141)
-  * fix: %V gives the right ISO week for 1-3 January after a leap year (GH#133)
-  * fix: %o ordinal suffixes - pad every 31-entry @Dsuf list to 32 so day 31
-    keeps its suffix, and shift Spanish and Occitan by one slot (1ro 2do 3ro,
-    1er 2e)
-  * %g prints the 2-digit ISO 8601 week-based year (it printed a literal g) (GH#129)
-  * 13-01-2025 and 13/01/2025 parse as 13 January instead of failing (GH#134)
+  * fix: %o ordinal suffixes: day 31 keeps its suffix in every language;
+    Spanish (1ro 2do 3ro), Occitan (1er 2e), Swedish (1:a 2:a 3:e) and
+    Finnish (1. 2. 3.) are right; Arabic prints no suffix (GH#139, GH#154,
+    GH#131)
+  * fix: Date::Language::Arabic: March is maris (GH#131)
+  * test: t/strftime-epoch.t and t/str2time-epoch.t pass in zones east of UTC,
+    up to UTC+14 (GH#146, GH#147, GH#170, RT#184036)
   * test: t/gh10.t skips reliably when the host has no America/Los_Angeles
-    data; docs updated (GH#135)
-  * Date::Parse reads ISO 8601 ordinal dates (YYYY-DDD) (GH#132)
-  * Time::Zone: add 12 timezone abbreviations (ACST, ACDT, AWST, SAST, EAT,
-    TRT, IRST, IRDT, AFT, PKT, NPT, WEST); tz_name() keeps every existing
-    name, and returns the new name for offsets it used to print as +HHMM
-    (+0330, +0430, +0545, +0930, +1030)
-  * Date::Language::str2time() normalizes years like Date::Parse::str2time():
-    a two-digit year 69-99 is 19xx and 00-68 is 20xx, a four-digit year such
-    as 1969 is kept (it was read as 2069), and fractional seconds survive
-    (GH#138)
-  * Date::Language::str2time() honours its third argument (EPOCH) as the
-    reference time for missing date parts, as Date::Parse::str2time() does
-    (GH#136)
-  * Date::Language::Arabic: March name fixed, and no ordinal suffix is
-    printed (GH#131)
+    data (GH#135)
+  * docs: Time::Zone, time2str() and str2time() document IANA zone names
+    (GH#169, GH#172)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
 
