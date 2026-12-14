@@ -76,7 +76,9 @@ sub {
 
   my($century,$year,$month,$day,$hh,$mm,$ss,$zone,$dst,$frac);
 
-  $zone = tz_offset(shift) if @_;
+  # An undef ZONE (a placeholder to reach EPOCH) means no zone, as if omitted.
+  my $tz = shift;
+  $zone = tz_offset($tz) if defined $tz;
 
   # One pass: each balanced top-level (...) becomes one space, nesting
   # included; an unmatched "(" or ")" is kept as is.
@@ -449,7 +451,8 @@ date string does not specify a timezone.
 C<ZONE> may be an IANA name such as C<"America/Chicago"> (see
 L<Time::Zone/IANA zone names>); its offset is taken at the current time, not
 at the parsed date, so a date on the other side of a daylight saving change
-is off by the DST shift.
+is off by the DST shift. An undef C<ZONE> (to pass C<EPOCH> alone) is the
+same as no C<ZONE>: local time at the parsed date.
 C<EPOCH>, if given, is a unix epoch value used as the reference time when
 filling in missing date components (month, day, or year).  Defaults to
 C<time()>.  Useful when the current system clock cannot be trusted or when

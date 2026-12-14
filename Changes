@@ -14,6 +14,9 @@ Revision history for TimeDate distribution.
   * fix: an IANA zone lookup restores the caller's TZ (and re-runs tzset)
     even when it dies, e.g. under a $SIG{__WARN__} handler that dies; zone
     names with non-ASCII characters are rejected before reaching setenv
+  * fix: str2time and strptime read an undef ZONE (passed only to reach
+    EPOCH) as no zone, so the date uses the local offset at that date, not
+    today's; Date::Language::str2time had the same bug
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown
