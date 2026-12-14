@@ -13,13 +13,16 @@ use Date::Format qw(time2str);
 # Epoch 0 (1970-01-01T00:00:00Z) is a real time, not "now".
 
 # tz_local_offset caches per DST flag, so it runs first, under a fixed zone.
-{
+# POSIX::tzset() dies on MSWin32 (GH#149): the zone cannot be switched there.
+my $has_tzset = eval { POSIX::tzset(); 1 };
+SKIP: {
+    skip 'POSIX::tzset is not available on this host', 2 unless $has_tzset;
     local $ENV{TZ} = 'EST5EDT';
     POSIX::tzset();
     is(tz_local_offset(0), -5 * 3600, 'tz_local_offset at epoch 0 is the January offset');
     is(tz2zone(undef, 0), 'EST', 'tz2zone at epoch 0 is the January name');
 }
-POSIX::tzset();
+POSIX::tzset() if $has_tzset;
 
 # Skip when the C library cannot load IANA zones (no tzset on MSWin32, GH#149,
 # or a host without zoneinfo data).
