@@ -56,6 +56,11 @@ our @EXPORT = qw(tz2zone tz_local_offset tz_offset tz_name);
 # Parts stolen from code by Paul Foley <paul@ascent.com>
 
 my %tzn_cache;
+
+# POSIX::tzset() dies on platforms that lack it (MSWin32): IANA names then
+# resolve to undef, like an unknown zone (GH#149).
+my $HAS_TZSET = eval { tzset(); 1 } ? 1 : 0;
+
 sub tz2zone (;$$$)
 {
     my($TZ, $time, $isdst) = @_;
@@ -170,6 +175,7 @@ sub _is_safe_tz {
 # Helper: temporarily set TZ to an IANA name, run a block, restore original TZ.
 sub _with_iana_tz (&$) {
     my ($code, $tz) = @_;
+    return () unless $HAS_TZSET;
     my $had_tz  = exists $ENV{TZ};
     my $saved   = $ENV{TZ};
     $ENV{TZ} = $tz;

@@ -38,13 +38,16 @@ for my $zone ('/tmp/f', '/etc/passwd', ':/etc/passwd', '../../../etc/passwd',
     ok(!grep({ defined && $_ eq $zone } @tzset_seen), "str2time never sets TZ to " . _show($zone));
 }
 
-# Valid IANA names still work.
-for my $zone ('Etc/UTC', 'America/Chicago', 'America/Argentina/Buenos_Aires',
-              'America/Port-au-Prince', 'Etc/GMT+5', 'Etc/GMT-14', ':America/Chicago',
-              'EST5EDT,M3.2.0/2,M11.1.0') {
-    @tzset_seen = ();
-    tz_offset($zone);
-    ok(scalar(grep { defined && $_ eq $zone } @tzset_seen), "tz_offset still passes $zone to tzset");
+# Valid IANA names still work (where the platform has tzset(), GH#149).
+SKIP: {
+    skip "POSIX::tzset not implemented on $^O", 8 unless eval { POSIX::tzset(); 1 };
+    for my $zone ('Etc/UTC', 'America/Chicago', 'America/Argentina/Buenos_Aires',
+                  'America/Port-au-Prince', 'Etc/GMT+5', 'Etc/GMT-14', ':America/Chicago',
+                  'EST5EDT,M3.2.0/2,M11.1.0') {
+        @tzset_seen = ();
+        tz_offset($zone);
+        ok(scalar(grep { defined && $_ eq $zone } @tzset_seen), "tz_offset still passes $zone to tzset");
+    }
 }
 
 # (3) end to end: a FIFO named as the zone returns at once instead of blocking in tzset().
