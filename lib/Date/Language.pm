@@ -54,7 +54,6 @@ sub AUTOLOAD
   {
    my $self = $_[0];
    my $type = ref($self) || $self;
-   require Date::Parse;
 
    no strict 'refs';
    *{"${type}::strptime"} = Date::Parse::gen_parser(
