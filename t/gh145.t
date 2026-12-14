@@ -27,6 +27,13 @@ ok(!defined tz_offset(':Foo/Bar', $t), 'tz_offset(":Foo/Bar") is undef');
 is(time2str('%Z %z', $t, 'Foo/Bar'), 'UTC +0000', 'time2str labels an unknown zone UTC');
 is(time2str('%T', $t, 'Foo/Bar'), '22:13:20', 'time2str formats an unknown zone as UTC time');
 
+# A string with "/" that is neither an Area/Location name nor a POSIX rule
+# string is unknown too: libc fell back to UTC, so its text never reaches %Z.
+for my $bad ('<script>/x', '%s%n/x', 'America/Chicago/', '/', 'a//b', 'UTC0/x') {
+    ok(!defined tz_offset($bad, $t), "tz_offset('$bad') is undef");
+    is(time2str('%Z %z', $t, $bad), 'UTC +0000', "time2str labels '$bad' UTC");
+}
+
 # Real zones whose offset is 0 still resolve.
 is(tz_offset('Etc/UTC', $t), 0, 'Etc/UTC is 0');
 is(tz_offset('Europe/London', $t), 0, 'Europe/London (winter) is 0');
@@ -34,6 +41,12 @@ is(time2str('%Z %z', $t, 'Etc/UTC'), 'Etc/UTC +0000', 'time2str keeps Etc/UTC');
 
 # POSIX TZ rule strings containing "/" are left to the C library.
 is(tz_offset('GMT0BST,M3.5.0/1,M10.5.0', $t), 0, 'POSIX rule string with "/" still resolves');
+
+is(tz_offset('gmt0bst,m3.5.0/1,m10.5.0', $t), 0, 'a lowercase POSIX rule string with offset 0 resolves');
+is(tz_offset('EST5EDT,M3.2.0/2,M11.1.0', $t), -5 * 3600, 'POSIX rule string EST5EDT with "/" resolves');
+is(tz_offset('<+0330>-3:30<+0430>,J79/24,J263/24', $t), 3.5 * 3600, 'POSIX rule string with quoted names resolves');
+is(tz_offset('America/Argentina/Buenos_Aires', $t), -3 * 3600, 'three-part IANA name resolves');
+is(tz_offset('Etc/GMT+5', $t), -5 * 3600, 'Etc/GMT+5 resolves');
 
 # (2) IANA names keep their case
 is(time2str('%T %z', $t, 'America/Chicago'), '16:13:20 -0600', 'America/Chicago is -0600 in November');
