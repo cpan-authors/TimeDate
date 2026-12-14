@@ -93,8 +93,8 @@ sub {
   $dtstr =~ s#(\A|\n|\Z)# #sog;
 
   # ignore day names
-  $dtstr =~ s#([\d\w\s])[\.\,]\s#$1 #sog;
-  $dtstr =~ s/(?<!\d),|,(?!\d)/ /g;
+  $dtstr =~ s#([0-9\w\s])[\.\,]\s#$1 #sog;
+  $dtstr =~ s/(?<![0-9]),|,(?![0-9])/ /g;
   # A leading (?=\S) on a name alternation (no name starts with a space)
   # turns off perl's trie start scan, quadratic on "janjan..." runs.
   $dtstr =~ s#(?=\S)($daypat)(?![a-zA-Z])(\s+(den\s)?|\s*)# #o;
@@ -106,11 +106,12 @@ sub {
   # Must be matched before ISO compact and boost patterns to prevent misparse.
   # Without this, "2025-W17-1" would be caught by the boost pattern with
   # $month{"w17"} = undef, silently producing a wrong date.
-  if ($dtstr =~ s/\s(\d{4})-?w(\d\d)-?(\d)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\5(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+  if ($dtstr =~ s/\s([0-9]{4})-?w([0-9][0-9])-?([0-9])(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\5([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     my($wk_y,$wk_n,$wk_d) = ($1,$2,$3);
     ($hh,$mm,$ss,$frac) = ($4,$6,$7,$8);
-    # Validate: week 1-53, day 1-7
-    if ($wk_n >= 1 && $wk_n <= 53 && $wk_d >= 1 && $wk_d <= 7) {
+    # Validate: year 100 or later (a four-digit year below 0100 would be
+    # windowed into another century), week 1-53, day 1-7
+    if ($wk_y >= 100 && $wk_n >= 1 && $wk_n <= 53 && $wk_d >= 1 && $wk_d <= 7) {
       # Convert ISO week date to calendar date.
       # Jan 4 is always in ISO week 1. Find its ISO day-of-week,
       # then compute the target ordinal day and derive month/day.
@@ -121,15 +122,15 @@ sub {
       ($year,$month,$day) = ($cal[5] + 1900, $cal[4], $cal[3]);
     }
     else {
-      return;  # invalid week or day number
+      return;  # invalid year, week or day number
     }
   }
   # ISO compact: YYYYMMDD without delimiter (month and day must be exactly 2 digits)
-  elsif ($dtstr =~ s/\s(\d{4})(\d\d)(\d\d)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\5(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+  elsif ($dtstr =~ s/\s([0-9]{4})([0-9][0-9])([0-9][0-9])(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\5([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$2-1,$3,$4,$6,$7,$8);
   }
   # Date with explicit delimiter: YYYY[-:]MM[-:]DD
-  elsif ($dtstr =~ s/\s(\d{4})([-:])(\d\d?)\2(\d\d?)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\6(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+  elsif ($dtstr =~ s/\s([0-9]{4})([-:])([0-9][0-9]?)\2([0-9][0-9]?)(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\6([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$3-1,$4,$5,$7,$8,$9);
   }
   # ISO 8601 ordinal date: YYYY-DDD (with optional time suffix)
@@ -137,9 +138,10 @@ sub {
   # keeps that parse; neither pattern can match YYYY-DDD itself.
   # DDD is the day-of-year (001-366). Delimiter required to avoid false positives
   # with 7-digit numbers.
-  elsif ($dtstr =~ s/\s(\d{4})-(\d{3})(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\4(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
+  elsif ($dtstr =~ s/\s([0-9]{4})-([0-9]{3})(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\4([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /) {
     my($ord_y,$ord_d) = ($1,$2);
     ($hh,$mm,$ss,$frac) = ($3,$5,$6,$7);
+    return if $ord_y < 100;  # a four-digit year below 0100 would be windowed
     my @md = _ordinal_to_md($ord_y, $ord_d)
       or return;  # day-of-year out of range for this year
     ($year,$month,$day) = ($ord_y, @md);
@@ -147,12 +149,12 @@ sub {
 
   # default C++ boost timestamp is effectively %Y-%b-%d %H:%M:%S.%f
   # details: https://svn.boost.org/trac/boost/ticket/8839
-  if ($dtstr =~ s/\s(\d{4})([-:]?)($monpat)\2(\d\d?)(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\6(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /oi) {
+  if ($dtstr =~ s/\s([0-9]{4})([-:]?)($monpat)\2([0-9][0-9]?)(?:[-Tt ]([0-9][0-9]?)(?:([-:]?)([0-9][0-9]?)(?:\6([0-9][0-9]?)(?:[.,]([0-9]+))?)?)?)?(?=[^0-9])/ /oi) {
     ($year,$month,$day,$hh,$mm,$ss,$frac) = ($1,$month{$3},$4,$5,$7,$8,$9);
   }
 
   unless (defined $hh) {
-    if ($dtstr =~ s#[:\s](\d\d?):(\d\d?)(:(\d\d?)(?:\.(\d+))?)?(z)?\s*(?:([ap])\.?m?\.?)?\s# #o) {
+    if ($dtstr =~ s#[:\s]([0-9][0-9]?):([0-9][0-9]?)(:([0-9][0-9]?)(?:\.([0-9]+))?)?(z)?\s*(?:([ap])\.?m?\.?)?\s# #o) {
       ($hh,$mm,$ss,$frac) = ($1,$2,$4,$5);
       $zone = 0 if $6;
       $merid = $ampm{$7} if $7;
@@ -160,7 +162,7 @@ sub {
 
     # Time: 12 am
 
-    elsif ($dtstr =~ s#\s(\d\d?)\s*([ap])\.?m?\.?\s# #o) {
+    elsif ($dtstr =~ s#\s([0-9][0-9]?)\s*([ap])\.?m?\.?\s# #o) {
       ($hh,$mm,$ss) = ($1,0,0);
       $merid = $ampm{$2};
     }
@@ -174,14 +176,14 @@ sub {
   unless (defined $year) {
     # Date: 12-June-96 (using - . or /)
 
-    if ($dtstr =~ s#\s(\d\d?)([\-\./])($monpat)(\2(\d\d+))?\s# #o) {
+    if ($dtstr =~ s#\s([0-9][0-9]?)([\-\./])($monpat)(\2([0-9][0-9]+))?\s# #o) {
       ($month,$day) = ($month{$3},$1);
       $year = $5 if $5;
     }
 
     # Date: 12-12-96 (using '-', '.' or '/' )
 
-    elsif ($dtstr =~ s#\s(\d+)([\-\./])(\d\d?)(\2(\d+))?\s# #o) {
+    elsif ($dtstr =~ s#\s([0-9]+)([\-\./])([0-9][0-9]?)(\2([0-9]+))?\s# #o) {
       ($month,$day) = ($1 - 1,$3);
 
       if ($5) {
@@ -202,10 +204,10 @@ sub {
     return if length($year) > 2 and $year < 1901;
       }
     }
-    elsif ($dtstr =~ s#\s(\d+)\s*(?:($sufpat)\s*)?($monpat)# #o) {
+    elsif ($dtstr =~ s#\s([0-9]+)\s*(?:($sufpat)\s*)?($monpat)# #o) {
       ($month,$day) = ($month{$3},$1);
     }
-    elsif ($dtstr =~ s#(?=\S)($monpat)\s*(\d+)\s*($sufpat)?\s# #o) {
+    elsif ($dtstr =~ s#(?=\S)($monpat)\s*([0-9]+)\s*($sufpat)?\s# #o) {
       $month = $month{$1};
       # If the number is > 31 and no four-digit year remains in the string,
       # treat it as a year (e.g. 'December 2009' or 'January 95').
@@ -213,20 +215,20 @@ sub {
       # number must be a day - leave it as-is so the range check rejects it.
       # Save $2 before the lookahead: any regex with no captures resets $2.
       my $num = $2;
-      if ($num > 31 && $dtstr !~ /\s\d{4}\s/) { $year = $num } else { $day = $num }
+      if ($num > 31 && $dtstr !~ /\s[0-9]{4}\s/) { $year = $num } else { $day = $num }
     }
-    elsif ($dtstr =~ s#(?=\S)($monpat)([\/-])(\d+)[\/-]# #o) {
+    elsif ($dtstr =~ s#(?=\S)($monpat)([\/-])([0-9]+)[\/-]# #o) {
       ($month,$day) = ($month{$1},$3);
     }
 
     # Date: 961212 (YYMMDD - only consume if month is in range 1-12)
 
-    elsif ($dtstr =~ /\s(\d\d)(\d\d)(\d\d)\s/o && $2 >= 1 && $2 <= 12) {
-      $dtstr =~ s/\s(\d\d)(\d\d)(\d\d)\s/ /;
+    elsif ($dtstr =~ /\s([0-9][0-9])([0-9][0-9])([0-9][0-9])\s/o && $2 >= 1 && $2 <= 12) {
+      $dtstr =~ s/\s([0-9][0-9])([0-9][0-9])([0-9][0-9])\s/ /;
       ($year,$month,$day) = ($1,$2-1,$3);
     }
 
-    $year = $1 if !defined($year) and $dtstr =~ s#\s(\d{2}(\d{2})?)[\s\.,]# #o;
+    $year = $1 if !defined($year) and $dtstr =~ s#\s([0-9]{2}([0-9]{2})?)[\s\.,]# #o;
 
   }
 
@@ -234,12 +236,12 @@ sub {
 
   $dst = 1 if $dtstr =~ s#\bdst\b##o;
 
-  if ($dtstr =~ s#\s"?([a-z]{3,4})(dst|\d+[a-z]*|_[a-z]+)?"?\s# #o) {
+  if ($dtstr =~ s#\s"?([a-z]{3,4})(dst|[0-9]+[a-z]*|_[a-z]+)?"?\s# #o) {
     $dst = 1 if $2 and $2 eq 'dst';
     $zone = tz_offset($1);
     return unless defined $zone;
   }
-  elsif ($dtstr =~ s#\s([a-z]{3,4})?([\-\+]?)-?(\d\d?):?(\d\d)?(00)?\s# #o) {
+  elsif ($dtstr =~ s#\s([a-z]{3,4})?([\-\+]?)-?([0-9][0-9]?):?([0-9][0-9])?(00)?\s# #o) {
     my $m = defined($4) ? "$2$4" : 0;
     my $h = "$2$3";
     $zone = defined($1) ? tz_offset($1) : 0;
@@ -252,7 +254,7 @@ sub {
     if ($dtstr =~ s/^\s*(ut?|z)\s*$//) {
       $zone = 0;
     }
-    elsif ($dtstr =~ s#\s([a-z]{3,4})?([\-\+]?)-?(\d\d?)(\d\d)?(00)?\s# #o) {
+    elsif ($dtstr =~ s#\s([a-z]{3,4})?([\-\+]?)-?([0-9][0-9]?)([0-9][0-9])?(00)?\s# #o) {
       my $m = defined($4) ? "$2$4" : 0;
       my $h = "$2$3";
       $zone = defined($1) ? tz_offset($1) : 0;
