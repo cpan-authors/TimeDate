@@ -384,10 +384,11 @@ sub tz_name (;$$)
     } elsif (exists $zoneOff{$off}) {
         return $zoneOff{$off};
     }
-    # $off is in seconds; format as +HHMM / -HHMM.
-    # Using abs() for the minutes component handles negative fractional-hour
-    # offsets correctly (e.g. -9000s = -2h30m → "-0230", not "-02-30").
-    sprintf("%+03d%02d", int($off / 3600), abs(int($off / 60)) % 60);
+    # $off is in seconds; format as +HHMM / -HHMM. Take the sign first, then
+    # format the absolute value, so -1800 gives "-0030" and -9000 "-0230".
+    my $sign = $off < 0 ? "-" : "+";
+    my $abs  = abs($off);
+    sprintf("%s%02d%02d", $sign, int($abs / 3600), int($abs % 3600 / 60));
 }
 
 1;
