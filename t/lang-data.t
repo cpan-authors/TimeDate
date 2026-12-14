@@ -67,11 +67,7 @@ for my $lang (sort keys %expected) {
     is(scalar @{"${pkg}::MoY"},  12, "$lang: 12 month names");
     is(scalar @{"${pkg}::MoYs"}, 12, "$lang: 12 short month names");
     is(scalar @{"${pkg}::AMPM"}, 2,  "$lang: 2 AM/PM entries");
-    {
-        # Arabic's suffix list is fixed separately (cpan-authors/TimeDate#131).
-        local $TODO = $lang eq 'Arabic' ? 'Arabic @Dsuf has 31 entries' : undef;
-        cmp_ok(scalar @{"${pkg}::Dsuf"}, '>=', 32, "$lang: at least 32 day-suffix entries (indices 0-31)");
-    }
+    cmp_ok(scalar @{"${pkg}::Dsuf"}, '>=', 32, "$lang: at least 32 day-suffix entries (indices 0-31)");
 }
 
 # Regression: Austrian October abbreviation must be "Okt" (German), not "Oct" (English)
@@ -123,12 +119,12 @@ for my $lang (sort keys %expected) {
 # Regression: %o indexes @Dsuf by the day number (1-31), so slot 0 is unused and
 # every list needs 32 entries. A 31-entry list dropped the suffix for day 31, and
 # a list starting at slot 0 (Spanish, Occitan) shifted every suffix by one day.
-# Arabic is left out: its suffixes are being reworked separately.
 {
     # Jan 1, 2, 3 and 31 2025, 00:00:00 UTC
     my @days = (1735689600, 1735776000, 1735862400, 1738281600);
     my %ordinal = (
         Afar               => [" 1st", " 2nd", " 3rd", "31st"],
+        Arabic             => [" 1", " 2", " 3", "31"],
         Amharic            => [" 1\x{129b}", " 2\x{129b}", " 3\x{129b}", "31\x{129b}"],
         Austrian           => [" 1st", " 2nd", " 3rd", "31st"],
         Brazilian          => [" 1ro", " 2do", " 3ro", "31ro"],
