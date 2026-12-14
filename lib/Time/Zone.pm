@@ -172,7 +172,22 @@ sub _is_safe_tz {
     return 1;
 }
 
+# True when tzset() really loaded $tz. The C library falls back to UTC for a
+# zone it cannot find (GH#145): glibc then names the zone after the leading
+# word of $tz ("Foo" for "Foo/Bar") with an empty DST name; macOS, BSD and
+# musl name it "UTC", which only the Etc/UTC aliases legitimately do.
+sub _tz_loaded {
+    my ($tz) = @_;
+    my ($std, $dst) = tzname();
+    return 0 unless defined $std && length $std;
+    return 0 if (!defined $dst || !length $dst) && $tz =~ /\A:?\Q$std\E[^A-Za-z]/;
+    return 0 if $std eq 'UTC'
+        && $tz !~ m{\A:?(?:(?:posix|right)/)?(?:Etc/)?(?:UTC|UCT|Universal|Zulu)\z}i;
+    return 1;
+}
+
 # Helper: temporarily set TZ to an IANA name, run a block, restore original TZ.
+# Runs no block, and returns (), when the C library cannot load the zone.
 sub _with_iana_tz (&$) {
     my ($code, $tz) = @_;
     return () unless $HAS_TZSET;
@@ -180,7 +195,7 @@ sub _with_iana_tz (&$) {
     my $saved   = $ENV{TZ};
     $ENV{TZ} = $tz;
     tzset();
-    my @result = $code->();
+    my @result = _tz_loaded($tz) ? $code->() : ();
     if ($had_tz) { $ENV{TZ} = $saved } else { delete $ENV{TZ} }
     tzset();
     return @result;
