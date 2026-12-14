@@ -207,27 +207,32 @@ sub calc_off
 
 # True when $tz cannot name a file outside the zoneinfo directory: no control
 # character, not absolute (":/x" or "/x"), no ".." component. A FIFO or device
-# path would block tzset() (GHSA-978p-9q5g-2633).
+# path would block tzset() (GHSA-978p-9q5g-2633). Non-ASCII is refused too.
 sub _is_safe_tz {
     my ($tz) = @_;
     return 0 if $tz =~ /[[:cntrl:]]/;
+    return 0 if $tz =~ /[^\x20-\x7e]/;
     (my $path = $tz) =~ s/\A://;
     return 0 if $path =~ m{\A/};
     return 0 if $path =~ m{(?:\A|/)\.\.(?:/|\z)};
     return 1;
 }
 
-# Helper: temporarily set TZ to an IANA name, run a block, restore original TZ.
+# Helper: run a block with TZ set to an IANA name. The caller's TZ and the
+# C library state come back on every exit path; an error is rethrown.
 sub _with_iana_tz (&$) {
     my ($code, $tz) = @_;
     return () unless $HAS_TZSET;
-    my $had_tz  = exists $ENV{TZ};
-    my $saved   = $ENV{TZ};
-    $ENV{TZ} = $tz;
+    my @result;
+    my $ok = eval {
+        local $ENV{TZ} = $tz;
+        tzset();
+        @result = $code->();
+        1;
+    };
+    my $err = $@;
     tzset();
-    my @result = $code->();
-    if ($had_tz) { $ENV{TZ} = $saved } else { delete $ENV{TZ} }
-    tzset();
+    die $err unless $ok;
     return @result;
 }
 
