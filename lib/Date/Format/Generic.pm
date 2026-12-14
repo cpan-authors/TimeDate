@@ -267,13 +267,13 @@ sub _iso_week_year {
     # Day-of-year of the Thursday in this ISO week
     my $thu = $yday - $mwday + 3;
     if ($thu < 0) {
-        # Thursday falls in the previous year — this date belongs to
+        # Thursday falls in the previous year -- this date belongs to
         # the last ISO week of the previous year, skip year-end check
         $year--;
         $thu += (($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0) ? 366 : 365;
         return ($year, int($thu / 7) + 1);
     }
-    # Thursday falls in the next year — this date belongs to
+    # Thursday falls in the next year -- this date belongs to
     # ISO week 1 of the following year
     my $ylen = (($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0) ? 366 : 365;
     return ($year + 1, 1) if $thu >= $ylen;
