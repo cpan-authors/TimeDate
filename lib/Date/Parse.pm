@@ -446,6 +446,10 @@ C<Date::Parse> provides two routines for parsing date strings into time values.
 C<str2time> parses C<DATE> and returns a unix time value, or undef upon failure.
 C<ZONE>, if given, specifies the timezone to assume when parsing if the
 date string does not specify a timezone.
+C<ZONE> may be an IANA name such as C<"America/Chicago"> (see
+L<Time::Zone/IANA zone names>); its offset is taken at the current time, not
+at the parsed date, so a date on the other side of a daylight saving change
+is off by the DST shift.
 C<EPOCH>, if given, is a unix epoch value used as the reference time when
 filling in missing date components (month, day, or year).  Defaults to
 C<time()>.  Useful when the current system clock cannot be trusted or when
