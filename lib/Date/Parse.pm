@@ -74,9 +74,13 @@ sub {
   return if length $dtstr > 1024; # no real date is this long
   my $merid = 24;
 
-  my($century,$year,$month,$day,$hh,$mm,$ss,$zone,$dst,$frac);
+  my($century,$year,$month,$day,$hh,$mm,$ss,$zone,$dst,$frac,$bad_zone);
 
-  $zone = tz_offset(shift) if @_;
+  # An unknown ZONE argument fails the parse unless the string has a zone.
+  if (@_) {
+    $zone = tz_offset(shift);
+    $bad_zone = !defined $zone;
+  }
 
   # One pass: each balanced top-level (...) becomes one space, nesting
   # included; an unmatched "(" or ")" is kept as is.
@@ -278,6 +282,8 @@ sub {
     $year -= 1900;
   }
 
+  return if $bad_zone && !defined $zone;
+
   $zone += 3600 if defined $zone && $dst;
   $ss += "0.$frac" if $frac;
 
@@ -445,7 +451,12 @@ C<Date::Parse> provides two routines for parsing date strings into time values.
 
 C<str2time> parses C<DATE> and returns a unix time value, or undef upon failure.
 C<ZONE>, if given, specifies the timezone to assume when parsing if the
-date string does not specify a timezone.
+date string does not specify a timezone. It takes any name or offset
+L<Time::Zone/tz_offset> accepts; a false C<ZONE> means local time. When the
+date string has no timezone and C<ZONE> does not resolve (an unknown
+abbreviation or IANA name, an unsafe path), C<str2time> returns undef, as
+for an unknown timezone in the date string itself. Versions before 2.38
+used local time there instead.
 C<EPOCH>, if given, is a unix epoch value used as the reference time when
 filling in missing date components (month, day, or year).  Defaults to
 C<time()>.  Useful when the current system clock cannot be trusted or when
@@ -456,7 +467,8 @@ parsing dates relative to a known reference point.
 C<strptime> takes the same arguments as str2time but returns an array of
 values C<($ss,$mm,$hh,$day,$month,$year,$zone,$century)>. Elements are only
 defined if they could be extracted from the date string. An empty array is
-returned upon failure.
+returned upon failure, including a C<ZONE> that does not resolve when the
+date string has no timezone.
 
 Both routines treat C<DATE> longer than 1024 characters as a failure, and
 ignore any balanced parenthesised comment in it, nested ones included.

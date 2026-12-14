@@ -2,12 +2,18 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * BEHAVIOUR CHANGE: str2time returns undef, and strptime an empty list,
+    when the ZONE argument does not resolve (an unknown abbreviation or
+    IANA name, an unsafe path such as "../../etc/passwd") and the date
+    string has no zone of its own; they used local time instead. A false
+    ZONE still means local time, and a zone in the date string still wins.
+    Date::Language str2time and strptime follow the same rule (the Russian
+    str2time, which ignores ZONE, is unchanged).
   * test: t/str2time-epoch.t expects the reference epoch's local date, so it
     passes in zones at UTC+12 and later (Pacific/Auckland, Etc/GMT-14)
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
-    UTC; str2time with such a zone now uses local time, as for an unknown
-    abbreviation (GH#145)
+    UTC (GH#145)
   * fix: time2str and strftime no longer upper-case an IANA zone name, so
     "America/Chicago" resolves on case-sensitive file systems (GH#145)
   * fix: time2str and strftime shift the time by the zone's offset at the
