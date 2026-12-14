@@ -9,6 +9,11 @@ use Time::Zone;
 
 sub letters { (my $s = sprintf '%06d', $_[0]) =~ tr/0-9/A-J/; $s }
 
+# A zone _is_safe_tz rejects returns before any store: its lookup alone must
+# not autovivify an entry, or the cap never applies to it.
+tz2zone("../x$_/y", 0, 0) for 1 .. 5_000;
+cmp_ok(scalar keys %Time::Zone::tzn_cache, '==', 0, 'rejected IANA-shaped zones leave no cache entry');
+
 my $n = 20_000;
 for my $i (1 .. $n) {
     tz2zone('X' . letters($i), 0, 0);         # plain-name branch
