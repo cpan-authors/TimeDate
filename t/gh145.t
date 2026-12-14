@@ -28,8 +28,9 @@ is(time2str('%Z %z', $t, 'Foo/Bar'), 'UTC +0000', 'time2str labels an unknown zo
 is(time2str('%T', $t, 'Foo/Bar'), '22:13:20', 'time2str formats an unknown zone as UTC time');
 
 # A string with "/" that is neither an Area/Location name nor a POSIX rule
-# string is unknown too: libc fell back to UTC, so its text never reaches %Z.
-for my $bad ('<script>/x', '%s%n/x', 'America/Chicago/', '/', 'a//b', 'UTC0/x') {
+# string is unknown too, whatever offset libc reads from its prefix, so its
+# text never reaches %Z.
+for my $bad ('<script>/x', '%s%n/x', 'America/Chicago/', '/', 'a//b', 'UTC0/x', '<script>5/x', 'EST5/x') {
     ok(!defined tz_offset($bad, $t), "tz_offset('$bad') is undef");
     is(time2str('%Z %z', $t, $bad), 'UTC +0000', "time2str labels '$bad' UTC");
 }
