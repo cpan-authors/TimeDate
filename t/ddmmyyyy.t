@@ -1,6 +1,6 @@
 use strict;
 use warnings;
-use Test::More tests => 20;
+use Test::More tests => 31;
 use Date::Parse qw(strptime str2time);
 
 # DD-MM-YYYY (European date format) — the first field exceeds 12,
@@ -33,6 +33,29 @@ is($r[4], 11, "31-12-96: month = 11 (December, 0-based)");
 is($r[3], 24, "1995-01-24: day = 24");
 is($r[4], 0,  "1995-01-24: month = 0 (January, 0-based)");
 is($r[5], 95, "1995-01-24: year = 95 (1995 - 1900)");
+
+# 11-12-2025 and 12-01-2025: a first field of 11 or 12 is a valid month,
+# so these stay MM-DD (US order) and are NOT swapped to DD-MM.
+@r = strptime("11-12-2025");
+is($r[3], 12,  "11-12-2025: day = 12 (first field stays the month)");
+is($r[4], 10,  "11-12-2025: month = 10 (November, 0-based)");
+is($r[5], 125, "11-12-2025: year = 125 (2025 - 1900)");
+
+@r = strptime("12-01-2025");
+cmp_ok($r[3], "==", 1, "12-01-2025: day = 1 (first field stays the month)");
+is($r[4], 11,  "12-01-2025: month = 11 (December, 0-based)");
+is($r[5], 125, "12-01-2025: year = 125 (2025 - 1900)");
+ok(defined str2time("12-01-2025"), "str2time('12-01-2025') is defined");
+
+@r = strptime("12/31/2025");
+is($r[3], 31, "12/31/2025: day = 31");
+is($r[4], 11, "12/31/2025: month = 11 (December, 0-based)");
+
+# 12-13-2025: the second field 13 cannot be a month, but MM-DD already
+# reads it as the day, so no swap is needed.
+@r = strptime("12-13-2025");
+is($r[3], 13, "12-13-2025: day = 13");
+is($r[4], 11, "12-13-2025: month = 11 (December, 0-based)");
 
 # 13-01-2025 -> 13 Jan 2025
 # Regression: first field = 13 produces $month = 12 (0-indexed),
