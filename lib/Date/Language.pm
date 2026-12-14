@@ -2,10 +2,10 @@
 package Date::Language;
 
 use     strict;
-use     Time::Local;
 use     Carp;
 
 require Date::Format;
+require Date::Parse;
 
 # VERSION: generated
 # ABSTRACT: Language specific date formatting and parsing
@@ -81,76 +81,7 @@ sub str2time
 {
  my $me = shift;
  my $now = @_ > 2 ? splice(@_, 2, 1) : time;
- my @t = $me->strptime(@_);
-
- return undef
-    unless @t;
-
- my($ss,$mm,$hh,$day,$month,$year,$zone,$century) = @t;
- my @lt  = localtime($now);
-
- $hh    ||= 0;
- $mm    ||= 0;
- $ss    ||= 0;
-
- my $frac = $ss - int($ss);
- $ss = int $ss;
-
- $month = $lt[4]
-    unless(defined $month);
-
- $day  = $lt[3]
-    unless(defined $day);
-
- unless (defined $year) {
-   my $is_future = $month > $lt[4]
-                || ($month == $lt[4] && $day > $lt[3]);
-   $year = $is_future ? ($lt[5] - 1) : $lt[5];
- }
-
- # Restore 4-digit year when century was present in the input
- $year += 1900 if defined $century;
-
- # Normalize two-digit years using POSIX convention (match Date::Parse behavior).
- # Without this, Time::Local's own sliding window produces different results than
- # Date::Parse::str2time for the same input string.
- $year += ($year >= 69 ? 1900 : 2000) if $year < 100;
-
- return undef
-    unless($month <= 11 && $day >= 1 && $day <= 31
-        && $hh <= 23 && $mm <= 59 && $ss <= 59);
-
- my $result;
-
- if (defined $zone) {
-   $result = eval {
-     local $SIG{__DIE__} = sub {}; # match Date::Parse behavior
-     timegm($ss,$mm,$hh,$day,$month,$year);
-   };
-   return undef
-     if !defined $result
-        or $result == -1
-           && join("",$ss,$mm,$hh,$day,$month,$year)
-                ne "59592331111969";
-   return undef if $result < 0 && $year >= 1970;
-   $result -= $zone;
- }
- else {
-   $result = eval {
-     local $SIG{__DIE__} = sub {}; # match Date::Parse behavior
-     timelocal($ss,$mm,$hh,$day,$month,$year);
-   };
-   my @_neg1 = localtime(-1);
-   $_neg1[5] += 1900;
-   return undef
-     if !defined $result
-        or $result == -1
-           && join("",$ss,$mm,$hh,$day,$month,$year)
-                ne join("",@_neg1[0..5]);
-   return undef if $result < 0 && $year >= 1971;
- }
-
- return $result + $frac;
+ return Date::Parse::_strptime_to_epoch($now, $me->strptime(@_));
 }
 
 1;
