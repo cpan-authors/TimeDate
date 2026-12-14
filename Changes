@@ -8,6 +8,9 @@ Revision history for TimeDate distribution.
     abbreviation (GH#145)
   * fix: time2str and strftime no longer upper-case an IANA zone name, so
     "America/Chicago" resolves on case-sensitive file systems (GH#145)
+  * fix: time2str and strftime shift the time by the zone's offset at the
+    formatted epoch, not at the current time, so %T agrees with %z across
+    DST (GH#145)
   * fix: Swedish and Finnish %o ordinal suffixes (1:a 2:a 3:e; 1. 2. 3.) (GH#154)
   * fix: tz_name() keeps the minus sign for negative offsets under one hour
     (GH#153)
