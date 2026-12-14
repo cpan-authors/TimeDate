@@ -9,6 +9,8 @@ Revision history for TimeDate distribution.
   * fix: time2str and strftime no longer upper-case an IANA zone name, so
     "America/Chicago" resolves on case-sensitive file systems (GH#145)
   * fix: Swedish and Finnish %o ordinal suffixes (1:a 2:a 3:e; 1. 2. 3.) (GH#154)
+  * fix: tz_name() keeps the minus sign for negative offsets under one hour
+    (GH#153)
 
   * fix: Time::Zone no longer dies on MSWin32 for an IANA zone name
     (POSIX::tzset not implemented); the name resolves to undef (GH#149)
