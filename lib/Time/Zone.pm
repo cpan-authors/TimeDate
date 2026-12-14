@@ -195,13 +195,25 @@ sub _iana_tzname {
 }
 
 # Return the UTC offset in seconds for an IANA timezone string at a given time,
-# or undef when the C library fell back to UTC for a zone it could not load.
+# or undef when the C library fell back to UTC for a zone it could not load or
+# for a string that is neither an Area/Location name nor a POSIX rule string.
 sub _iana_offset {
     my ($tz, $time) = @_;
     $time = time() unless $time;
     my ($off) = _with_iana_tz { calc_off($time) } $tz;
-    return undef if defined $off && $off == 0 && _iana_unknown($tz);
+    return undef if defined $off && $off == 0
+        && (_iana_unknown($tz) || !(_is_iana_name($tz) || _is_posix_tz($tz)));
     return $off;
+}
+
+# True when $tz is a POSIX TZ rule string: std offset [dst [offset]
+# [,start[/time],end[/time]]], names alphabetic or <quoted> ("EST5EDT,M3.2.0/2,M11.1.0").
+my $POSIX_NAME = qr{(?:[A-Za-z]{3,}|<[A-Za-z0-9+\-]{3,}>)};
+my $POSIX_TIME = qr{[+-]?\d{1,3}(?::\d{1,2}){0,2}};
+my $POSIX_DATE = qr{(?:[Jj]\d{1,3}|\d{1,3}|[Mm]\d{1,2}\.\d\.\d)(?:/$POSIX_TIME)?};
+sub _is_posix_tz {
+    my ($tz) = @_;
+    return $tz =~ m{\A:?$POSIX_NAME$POSIX_TIME(?:$POSIX_NAME(?:$POSIX_TIME)?(?:,$POSIX_DATE,$POSIX_DATE)?)?\z} ? 1 : 0;
 }
 
 my @ZONEINFO_DIRS = ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo');
