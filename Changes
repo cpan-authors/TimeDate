@@ -2,6 +2,9 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * fix: Time::Zone no longer dies on MSWin32 for an IANA zone name
+    (POSIX::tzset not implemented); the name resolves to undef (GH#149)
+
   * fix: %z keeps the minus sign for negative offsets under one hour (GH#140)
 
 2.37      2026-12-13 10:27:41-07:00 America/Denver
