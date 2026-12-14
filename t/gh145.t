@@ -43,7 +43,9 @@ is(time2str('%Z %z', $t, 'Etc/UTC'), 'Etc/UTC +0000', 'time2str keeps Etc/UTC');
 # POSIX TZ rule strings containing "/" are left to the C library.
 is(tz_offset('GMT0BST,M3.5.0/1,M10.5.0', $t), 0, 'POSIX rule string with "/" still resolves');
 
-is(tz_offset('gmt0bst,m3.5.0/1,m10.5.0', $t), 0, 'a lowercase POSIX rule string with offset 0 resolves');
+# A lowercase rule passes the shape check; its offset is the C library's own
+# reading (glibc rejects a lowercase "m" rule and reads 3600, macOS reads 0).
+ok(defined tz_offset('gmt0bst,m3.5.0/1,m10.5.0', $t), 'a lowercase POSIX rule string is not rejected');
 is(tz_offset('EST5EDT,M3.2.0/2,M11.1.0', $t), -5 * 3600, 'POSIX rule string EST5EDT with "/" resolves');
 is(tz_offset('<+0330>-3:30<+0430>,J79/24,J263/24', $t), 3.5 * 3600, 'POSIX rule string with quoted names resolves');
 is(tz_offset('America/Argentina/Buenos_Aires', $t), -3 * 3600, 'three-part IANA name resolves');

@@ -8,7 +8,8 @@ Revision history for TimeDate distribution.
     Area/Location name nor a POSIX rule string ("America/Chicago/",
     "<script>/x"), or an Area/Location name with no zone file whose prefix
     libc reads as a POSIX rule ("EST5/x"), so time2str labels it UTC
-    instead of echoing it in %Z
+    instead of echoing it in %Z; str2time with such a zone now uses local
+    time, as for an unknown zone
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown
