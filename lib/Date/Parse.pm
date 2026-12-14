@@ -138,19 +138,9 @@ sub {
   elsif ($dtstr =~ s/\s(\d{4})-(\d{3})(?:[-Tt ](\d\d?)(?:([-:]?)(\d\d?)(?:\4(\d\d?)(?:[.,](\d+))?)?)?)?(?=\D)/ /) {
     my($ord_y,$ord_d) = ($1,$2);
     ($hh,$mm,$ss,$frac) = ($3,$5,$6,$7);
-    if ($ord_d >= 1 && $ord_d <= 366) {
-      # Convert ordinal day to calendar month/day.
-      my $jan1_t = timegm(0, 0, 12, 1, 0, $ord_y);
-      my @cal = gmtime($jan1_t + ($ord_d - 1) * 86400);
-      # Rejects day 366 in non-leap years.
-      if ($cal[5] + 1900 != $ord_y) {
-        return;  # day-of-year out of range for this year
-      }
-      ($year,$month,$day) = ($ord_y, $cal[4], $cal[3]);
-    }
-    else {
-      return;  # invalid day-of-year
-    }
+    my @md = _ordinal_to_md($ord_y, $ord_d)
+      or return;  # day-of-year out of range for this year
+    ($year,$month,$day) = ($ord_y, @md);
   }
 
   # default C++ boost timestamp is effectively %Y-%b-%d %H:%M:%S.%f
@@ -302,6 +292,22 @@ sub {
 ESQ
 
 our ($day_ref, $mon_ref, $suf_ref, $obj);
+
+# Convert a day-of-year (1-366) to a 0-based month and day of month.
+# Plain arithmetic, so no Time::Local range rules or croaks apply.
+# Returns an empty list when the day does not exist in that year.
+sub _ordinal_to_md
+{
+ my ($year, $doy) = (0 + $_[0], 0 + $_[1]);  # "060" -> 60
+ my $leap = ($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0;
+ return if $doy < 1 || $doy > ($leap ? 366 : 365);
+ my @mdays = (31, ($leap ? 29 : 28), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
+ my $mon = 0;
+ while ($doy > $mdays[$mon]) {
+   $doy -= $mdays[$mon++];
+ }
+ return ($mon, $doy);
+}
 
 sub gen_parser
 {
