@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * test: t/str2time-epoch.t expects the reference epoch's local date, so it
+    passes in zones at UTC+12 and later (Pacific/Auckland, Etc/GMT-14)
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown
