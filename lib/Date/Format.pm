@@ -84,6 +84,12 @@ which the output is required to be in, C<ZONE> defaults to your current zone.
 C<LANGUAGE> if given specifies the language for day and month names
 (e.g. C<'German'>, C<'French'>); defaults to C<'English'>.
 
+C<ZONE> may be an IANA name such as C<"America/Chicago"> (see
+L<Time::Zone/IANA zone names>).  The time is shifted by the zone's offset at
+C<TIME>, so daylight saving time is applied for that date, and C<%Z> prints
+the name as given.  An unknown zone formats the time in UTC and C<%Z> prints
+C<UTC>.  The same applies to C<strftime>.
+
 
 =item strftime(TEMPLATE, TIME [, ZONE])
 

@@ -2,6 +2,7 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * docs: document IANA zone names in Time::Zone, time2str and str2time
   * test: t/str2time-epoch.t expects the reference epoch's local date, so it
     passes in zones at UTC+12 and later (Pacific/Auckland, Etc/GMT-14)
   * fix: tz_offset returns undef for a zone with "/" that is neither an

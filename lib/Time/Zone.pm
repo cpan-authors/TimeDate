@@ -33,6 +33,46 @@ timezone.
 
 C<tz_name()> determines the name of the timezone based on its offset
 
+=head2 IANA zone names
+
+C<tz_offset()> and C<tz2zone()> also accept an IANA zone name, such as
+C<"America/Chicago"> or C<"Europe/Paris">: any zone containing a C</>.
+The lookup sets C<$ENV{TZ}> and calls C<POSIX::tzset()>, so it needs the
+system zoneinfo database; C<TZ> is restored afterwards.
+
+=over 4
+
+=item *
+
+C<tz_offset($zone, $time)> returns the zone's offset at C<$time>
+(default: now), daylight saving time included.
+
+=item *
+
+C<tz2zone($zone, $time, $isdst)> returns the zone's abbreviation, e.g.
+C<CST> or C<CDT>.  Without C<$isdst> the choice follows the B<local> zone's
+DST flag at C<$time>, not the named zone's, so pass C<$isdst> when they differ.
+
+=item *
+
+An unknown name (no file for it in C<$ENV{TZDIR}>, F</usr/share/zoneinfo>,
+F</usr/lib/zoneinfo> or F</usr/share/lib/zoneinfo>) makes C<tz_offset()>
+return C<undef>.  Check for it before doing arithmetic with the result.
+C<tz2zone()> still returns whatever name the C library reports (often
+C<UTC>).  A host with none of those directories is left to the C library.
+
+=item *
+
+Names are case-sensitive: C<"america/chicago"> is unknown on Linux.  A
+case-insensitive file system (the macOS default) accepts the wrong case.
+
+=item *
+
+Where C<POSIX::tzset()> is not implemented (MSWin32), both functions return
+C<undef> for an IANA name.
+
+=back
+
 =head1 AUTHORS
 
 Graham Barr <gbarr@pobox.com>
