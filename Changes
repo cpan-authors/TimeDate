@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+2.38      2026-12-13 21:10:42-07:00 America/Denver
+
   * compat: %Z prints an IANA zone name as given ("America/Chicago"); it was
     upper-cased ("AMERICA/CHICAGO"), and on case-sensitive file systems the
     zone was not found and the time was silently UTC (GH#145)
