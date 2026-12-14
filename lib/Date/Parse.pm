@@ -332,12 +332,20 @@ ESQ
 sub str2time
 {
  my $now = @_ > 2 ? splice(@_, 2, 1) : time;
- my @t = strptime(@_);
+ return _strptime_to_epoch($now, strptime(@_));
+}
+
+# Shared by Date::Parse::str2time and Date::Language::str2time: turn the list
+# returned by strptime() into an epoch, filling missing fields from $now.
+# Returns undef for an empty list or an invalid date.
+sub _strptime_to_epoch
+{
+ my $now = shift;
 
  return undef
-    unless @t;
+    unless @_;
 
- my($ss,$mm,$hh,$day,$month,$year,$zone, $century) = @t;
+ my($ss,$mm,$hh,$day,$month,$year,$zone, $century) = @_;
  my @lt  = localtime($now);
 
  $hh    ||= 0;
