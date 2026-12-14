@@ -195,14 +195,14 @@ sub _iana_tzname {
 }
 
 # Return the UTC offset in seconds for an IANA timezone string at a given time,
-# or undef when the C library fell back to UTC for a zone it could not load or
-# for a string that is neither an Area/Location name nor a POSIX rule string.
+# or undef for an Area/Location name with no zone file or a string of neither
+# shape: libc would read a UTC fallback or a POSIX prefix ("EST5/x") from it.
 sub _iana_offset {
     my ($tz, $time) = @_;
+    return undef unless _is_iana_name($tz) || _is_posix_tz($tz);
+    return undef if _iana_unknown($tz);
     $time = time() unless $time;
     my ($off) = _with_iana_tz { calc_off($time) } $tz;
-    return undef if defined $off && $off == 0
-        && (_iana_unknown($tz) || !(_is_iana_name($tz) || _is_posix_tz($tz)));
     return $off;
 }
 
@@ -226,7 +226,7 @@ sub _is_iana_name {
 }
 
 # True when $tz is an Area/Location name with no zone file in any zoneinfo
-# directory, so libc silently used UTC (GH#145). POSIX rule strings and hosts
+# directory, so libc would use UTC or a POSIX prefix (GH#145). POSIX rule strings and hosts
 # without a zoneinfo directory are left to libc. $tz already passed _is_safe_tz.
 sub _iana_unknown {
     my ($tz) = @_;
