@@ -25,6 +25,9 @@ Revision history for TimeDate distribution.
     numified to 0 and parsed as year 2000 with no warning
   * fix: ISO ordinal and week dates reject a year below 1000 ("0000-001",
     "0500-W01-1"), which Time::Local moved into another century (2000, 2400)
+  * fix: Time::Zone treats epoch 0 (1970-01-01T00:00:00Z) as a time, not
+    as "now": tz_offset, tz_local_offset and tz2zone default to the current
+    time only for an undefined or empty time argument
   * fix: tz_offset returns undef for an unknown IANA-shaped zone ("Foo/Bar")
     instead of the C library's silent UTC fallback, so time2str labels it
     UTC; str2time with such a zone now uses local time, as for an unknown

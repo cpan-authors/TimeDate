@@ -31,6 +31,10 @@ only does the calculation once.
 C<tz_offset()> determines the offset from GMT in seconds of a specified
 timezone.
 
+The optional time argument of C<tz2zone()>, C<tz_local_offset()> and
+C<tz_offset()> is an epoch: an undefined or empty time means now, and 0 is
+1970-01-01T00:00:00Z.
+
 C<tz_name()> determines the name of the timezone based on its offset
 
 =head2 IANA zone names
@@ -129,7 +133,7 @@ sub tz2zone (;$$$)
 
     if (! defined $isdst) {
         my $j;
-        $time = time() unless $time;
+        $time = time() unless defined $time && length $time;
         ($j, $j, $j, $j, $j, $j, $j, $j, $isdst) = localtime($time);
     }
 
@@ -168,7 +172,7 @@ sub tz_local_offset (;$)
 {
     my ($time) = @_;
 
-    $time = time() unless $time;
+    $time = time() unless defined $time && length $time;
     my (@l) = localtime($time);
     my $isdst = $l[8];
 
@@ -260,7 +264,7 @@ sub _iana_offset {
     my ($tz, $time) = @_;
     return undef unless _is_iana_name($tz) || _is_posix_tz($tz);
     return undef if _iana_unknown($tz);
-    $time = time() unless $time;
+    $time = time() unless defined $time && length $time;
     my ($off) = _with_iana_tz { calc_off($time) } $tz;
     return $off;
 }
@@ -417,7 +421,7 @@ sub tz_offset (;$$)
 
     return &tz_local_offset($time) unless($zone);
 
-    $time = time() unless $time;
+    $time = time() unless defined $time && length $time;
     my(@l) = localtime($time);
     my $dst = $l[8];
 
