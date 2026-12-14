@@ -61,9 +61,12 @@ An unknown Area/Location name such as C<"Foo/Bar"> (letters, digits, C<_>,
 C<+> and C<-> between slashes, with no file for it in C<$ENV{TZDIR}> when
 absolute, F</usr/share/zoneinfo>, F</usr/lib/zoneinfo> or
 F</usr/share/lib/zoneinfo>) makes C<tz_offset()> return C<undef>.  Check for
-it before doing arithmetic with the result.  Any other string with a C</>,
-and any name on a host with none of those directories, is left to the C
-library, which usually falls back to UTC (offset 0).  C<tz2zone()> returns
+it before doing arithmetic with the result.  Any other string with a C</>
+that is neither such a name nor a POSIX rule string (C<"EST5EDT,M3.2.0/2,M11.1.0/2">),
+such as C<"Foo/Bar.x"> or C<"America/Chicago/">, also gives C<undef>, and
+C<time2str()> labels it C<UTC +0000>.  On a host with none of those
+directories an Area/Location name is left to the C library, which usually
+falls back to UTC (offset 0).  For an unknown zone C<tz2zone()> returns
 whatever name the C library reports (often C<UTC>).
 
 =item *
