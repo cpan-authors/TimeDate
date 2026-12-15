@@ -2,6 +2,10 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * test: t/epoch-zero.t and t/tz-restore.t pass on musl (Alpine) without
+    tzdata: EST5EDT carries explicit US rules, and the America/Chicago
+    lookup skips when the host has no zoneinfo data (GH#175)
+
 2.38      2026-12-13 21:10:42-07:00 America/Denver
 
   * compat: %Z prints an IANA zone name as given ("America/Chicago"); it was
