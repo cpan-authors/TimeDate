@@ -11,38 +11,50 @@ use Time::Zone;
 
 my @dirs = @Time::Zone::ZONEINFO_DIRS;
 ok((grep { $_ eq "$Config{prefix}/share/zoneinfo" } @dirs), 'perl prefix share/zoneinfo is searched (Termux)');
-ok((grep { $_ eq '/boot/system/data/zoneinfo' } @dirs), 'Haiku system zoneinfo is searched');
+if ($^O eq 'haiku') {
+    ok((grep { $_ eq '/boot/system/data/zoneinfo' } @dirs), 'Haiku system zoneinfo is searched');
+} else {
+    ok(!(grep { $_ eq '/boot/system/data/zoneinfo' } @dirs), 'Haiku system zoneinfo is searched only on Haiku');
+}
 my %seen;
 is(scalar(grep { $seen{$_}++ } @dirs), 0, 'the directory list has no duplicates');
 
 my $tmp = tempdir(CLEANUP => 1);
 
-{
-    # A host whose zone files live only in a directory beyond the usual three.
-    my $zi = "$tmp/share/zoneinfo";
-    mkpath("$zi/Area");
-    open my $fh, '>', "$zi/Area/Known" or die "$zi/Area/Known: $!";
-    close $fh;
+# _zoneinfo_dirs() accepts only /-rooted paths; a Windows tempdir (C:\...)
+# is invisible to it, so the directory detection is exercised only where
+# the tempdir path is Unix absolute.
+SKIP: {
+    skip 'no /-rooted tempdir: zoneinfo detection needs Unix absolute paths', 9
+        unless $tmp =~ m{\A/};
 
-    local $ENV{TZDIR};
-    local @Time::Zone::ZONEINFO_DIRS = ("$tmp/missing", $zi);
-    is_deeply([Time::Zone::_zoneinfo_dirs()], [$zi], 'only the existing directory is used');
-    ok(!Time::Zone::_iana_unknown('Area/Known'), 'a name with a zone file there is known');
-    ok(Time::Zone::_iana_unknown('Foo/Bar'), 'a name without one is unknown');
-    ok(Time::Zone::_iana_unknown(':Foo/Bar'), 'a leading ":" is ignored');
-    ok(!defined tz_offset('Foo/Bar', 1700000000), 'tz_offset() of an unknown name is undef');
-    ok(!Time::Zone::_iana_unknown('EST5EDT,M3.2.0/2,M11.1.0'), 'a POSIX rule string is left to libc');
-}
+    {
+        # A host whose zone files live only in a directory beyond the usual three.
+        my $zi = "$tmp/share/zoneinfo";
+        mkpath("$zi/Area");
+        open my $fh, '>', "$zi/Area/Known" or die "$zi/Area/Known: $!";
+        close $fh;
 
-{
-    # A host with no zoneinfo directory at all: t/gh145.t skips its unknown-zone checks.
-    local $ENV{TZDIR};
-    local @Time::Zone::ZONEINFO_DIRS = ("$tmp/missing");
-    is(scalar(() = Time::Zone::_zoneinfo_dirs()), 0, 'no zoneinfo directory is found');
-    ok(!Time::Zone::_iana_unknown('Foo/Bar'), 'an unknown name is left to libc');
+        local $ENV{TZDIR};
+        local @Time::Zone::ZONEINFO_DIRS = ("$tmp/missing", $zi);
+        is_deeply([Time::Zone::_zoneinfo_dirs()], [$zi], 'only the existing directory is used');
+        ok(!Time::Zone::_iana_unknown('Area/Known'), 'a name with a zone file there is known');
+        ok(Time::Zone::_iana_unknown('Foo/Bar'), 'a name without one is unknown');
+        ok(Time::Zone::_iana_unknown(':Foo/Bar'), 'a leading ":" is ignored');
+        ok(!defined tz_offset('Foo/Bar', 1700000000), 'tz_offset() of an unknown name is undef');
+        ok(!Time::Zone::_iana_unknown('EST5EDT,M3.2.0/2,M11.1.0'), 'a POSIX rule string is left to libc');
+    }
 
-    local $ENV{TZDIR} = 'relative/zoneinfo';
-    is(scalar(() = Time::Zone::_zoneinfo_dirs()), 0, 'a relative TZDIR is ignored');
+    {
+        # A host with no zoneinfo directory at all: t/gh145.t skips its unknown-zone checks.
+        local $ENV{TZDIR};
+        local @Time::Zone::ZONEINFO_DIRS = ("$tmp/missing");
+        is(scalar(() = Time::Zone::_zoneinfo_dirs()), 0, 'no zoneinfo directory is found');
+        ok(!Time::Zone::_iana_unknown('Foo/Bar'), 'an unknown name is left to libc');
+
+        local $ENV{TZDIR} = 'relative/zoneinfo';
+        is(scalar(() = Time::Zone::_zoneinfo_dirs()), 0, 'a relative TZDIR is ignored');
+    }
 }
 
 done_testing;

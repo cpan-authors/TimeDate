@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use POSIX ();
+use Time::Local qw(timegm);
 use Time::Zone;
 use Date::Format qw(time2str strftime);
 
@@ -26,7 +27,7 @@ my $has_zoneinfo = Time::Zone::_zoneinfo_dirs() ? 1 : 0;
 
 # (1) unknown zone
 SKIP: {
-    skip 'no zoneinfo directory found: unknown zones are left to libc', 10 unless $has_zoneinfo;
+    skip 'no zoneinfo directory found: unknown zones are left to libc', 9 unless $has_zoneinfo;
     ok(!defined tz_offset('Foo/Bar', $t), 'tz_offset("Foo/Bar") is undef');
     ok(!defined tz_offset('Nowhere/Atlantis', $t), 'tz_offset("Nowhere/Atlantis") is undef');
     ok(!defined tz_offset(':Foo/Bar', $t), 'tz_offset(":Foo/Bar") is undef');
@@ -61,8 +62,16 @@ is(tz_offset('GMT0BST,M3.5.0/1,M10.5.0', $t), 0, 'POSIX rule string with "/" sti
 ok(defined tz_offset('gmt0bst,m3.5.0/1,m10.5.0', $t), 'a lowercase POSIX rule string is not rejected');
 
 # Haiku's libc reads a rule string with a transition rule as offset 0 (GH#176).
+# Probe the C library itself, not tz_offset(), so a regression in the code
+# under test fails these checks instead of turning them into skips.
 my $libc_rules = do {
-    my $off = tz_offset('EST5EDT,M3.2.0/2,M11.1.0', $t);
+    my $off;
+    {
+        local $ENV{TZ} = 'EST5EDT,M3.2.0/2,M11.1.0';
+        POSIX::tzset();
+        $off = timegm(localtime $t) - $t;
+    }
+    POSIX::tzset();    # back to the ambient TZ
     defined $off && $off == -5 * 3600;
 };
 SKIP: {
