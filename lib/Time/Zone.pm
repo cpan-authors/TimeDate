@@ -63,8 +63,9 @@ DST flag at C<$time>, not the named zone's, so pass C<$isdst> when they differ.
 
 An unknown Area/Location name such as C<"Foo/Bar"> (letters, digits, C<_>,
 C<+> and C<-> between slashes, with no file for it in C<$ENV{TZDIR}> when
-absolute, F</usr/share/zoneinfo>, F</usr/lib/zoneinfo> or
-F</usr/share/lib/zoneinfo>) makes C<tz_offset()> return C<undef>.  Check for
+absolute, F</usr/share/zoneinfo>, F</usr/lib/zoneinfo>,
+F</usr/share/lib/zoneinfo>, F<share/zoneinfo> below perl's install prefix
+(C<$Config{prefix}>, Termux) or F</boot/system/data/zoneinfo> (Haiku)) makes C<tz_offset()> return C<undef>.  Check for
 it before doing arithmetic with the result.  Any other string with a C</>
 that is neither such a name nor a POSIX rule string (C<"EST5EDT,M3.2.0/2,M11.1.0/2">),
 such as C<"Foo/Bar.x"> or C<"America/Chicago/">, also gives C<undef>, and
@@ -99,6 +100,7 @@ require Exporter;
 use Carp;
 use strict;
 use POSIX qw(tzset tzname);
+use Config ();
 
 # VERSION: generated
 # ABSTRACT: miscellaneous timezone manipulations routines
@@ -282,7 +284,20 @@ sub _is_posix_tz {
     return $tz =~ m{\A:?$POSIX_NAME$POSIX_TIME(?:$POSIX_NAME(?:$POSIX_TIME)?(?:,$POSIX_DATE,$POSIX_DATE)?)?\z} ? 1 : 0;
 }
 
-my @ZONEINFO_DIRS = ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo');
+# Zone file directories: the usual Unix ones, perl's own prefix (Termux keeps
+# tzdata under $PREFIX/share/zoneinfo) and Haiku's system data directory.
+our @ZONEINFO_DIRS = do {
+    my %seen;
+    grep { !$seen{$_}++ } ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo',
+        (defined $Config::Config{prefix} && length $Config::Config{prefix}
+            ? "$Config::Config{prefix}/share/zoneinfo" : ()),
+        '/boot/system/data/zoneinfo');
+};
+
+# The existing zoneinfo directories, $ENV{TZDIR} first when absolute.
+sub _zoneinfo_dirs {
+    return grep { defined && m{\A/} && -d } ($ENV{TZDIR}, @ZONEINFO_DIRS);
+}
 
 # True when $tz has the IANA Area/Location shape ("America/Chicago",
 # ":Etc/GMT+5"); POSIX rule strings ("EST5EDT,M3.2.0/2,M11.1.0") do not.
@@ -298,7 +313,7 @@ sub _iana_unknown {
     my ($tz) = @_;
     return 0 unless _is_iana_name($tz);
     (my $name = $tz) =~ s/\A://;
-    my @dirs = grep { defined && m{\A/} && -d } ($ENV{TZDIR}, @ZONEINFO_DIRS);
+    my @dirs = _zoneinfo_dirs();
     return 0 unless @dirs;
     return !grep { -f "$_/$name" } @dirs;
 }

@@ -5,6 +5,11 @@ Revision history for TimeDate distribution.
   * test: t/epoch-zero.t and t/tz-restore.t pass on musl (Alpine) without
     tzdata: EST5EDT carries explicit US rules, and the America/Chicago
     lookup skips when the host has no zoneinfo data (GH#175)
+  * fix: Time::Zone also looks for zone files under perl's prefix
+    (share/zoneinfo, Termux) and /boot/system/data/zoneinfo (Haiku), so an
+    unknown Area/Location name is detected there; t/gh145.t skips the
+    unknown-zone checks on a host with no zoneinfo directory and the POSIX
+    rule checks when libc does not apply rule strings (GH#176)
 
 2.38      2026-12-13 21:10:42-07:00 America/Denver
 
