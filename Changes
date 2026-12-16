@@ -2,6 +2,10 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+  * fix: str2time/strptime reject a year below 1000 in the YYYY-MM-DD,
+    compact YYYYMMDD and YYYY-Mon-DD forms, as the ISO ordinal and week-date
+    forms already do; Time::Local read such a year as an offset, so 0500-01-01
+    became 2400-01-01 (GH#173)
   * test: t/epoch-zero.t and t/tz-restore.t pass on musl (Alpine) without
     tzdata: EST5EDT carries explicit US rules, and the America/Chicago
     lookup skips when the host has no zoneinfo data (GH#175)
