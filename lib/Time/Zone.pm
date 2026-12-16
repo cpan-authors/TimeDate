@@ -295,13 +295,19 @@ sub _is_posix_tz {
 # C library, whose own search path may not include the extra entries -- a
 # name whose file exists only there can still resolve as the libc UTC
 # fallback (offset 0) instead of failing.
-our @ZONEINFO_DIRS = do {
+our @ZONEINFO_DIRS = _zoneinfo_candidates($^O, $Config::Config{prefix});
+
+# The zone file directories to search on $osname with perl installed under
+# $prefix: the usual Unix ones, $prefix/share/zoneinfo, and Haiku's data dir.
+sub _zoneinfo_candidates {
+    my ($osname, $prefix) = @_;
     my %seen;
-    grep { !$seen{$_}++ } ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo',
-        (defined $Config::Config{prefix} && length $Config::Config{prefix}
-            ? "$Config::Config{prefix}/share/zoneinfo" : ()),
-        ($^O eq 'haiku' ? '/boot/system/data/zoneinfo' : ()));
-};
+    return grep { !$seen{$_}++ } (
+        '/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo',
+        (defined $prefix && length $prefix ? "$prefix/share/zoneinfo" : ()),
+        ($osname eq 'haiku' ? '/boot/system/data/zoneinfo' : ()),
+    );
+}
 
 # The existing zoneinfo directories, $ENV{TZDIR} first when absolute.
 sub _zoneinfo_dirs {
