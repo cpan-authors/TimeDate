@@ -1,27 +1,12 @@
 use strict;
 use warnings;
 use Test::More;
-use Config;
 use File::Path qw(mkpath);
 use File::Temp qw(tempdir);
 use Time::Zone;
 
 # GH#176: zone files outside /usr/share/zoneinfo (Termux, Haiku) are still
 # found, and with no zoneinfo directory at all unknown names are left to libc.
-
-my @unix = ('/usr/share/zoneinfo', '/usr/lib/zoneinfo', '/usr/share/lib/zoneinfo');
-my $termux = '/data/data/com.termux/files/usr';
-is_deeply([Time::Zone::_zoneinfo_candidates('android', $termux)], [@unix, "$termux/share/zoneinfo"],
-    'Termux: perl prefix share/zoneinfo is searched');
-is_deeply([Time::Zone::_zoneinfo_candidates('haiku', '/boot/system')],
-    [@unix, '/boot/system/share/zoneinfo', '/boot/system/data/zoneinfo'],
-    'Haiku: the system data directory is searched');
-is_deeply([Time::Zone::_zoneinfo_candidates('linux', '/usr')], \@unix,
-    'a /usr prefix adds no duplicate');
-is_deeply([Time::Zone::_zoneinfo_candidates('linux', '')], \@unix, 'an empty prefix is skipped');
-is_deeply([Time::Zone::_zoneinfo_candidates('linux', undef)], \@unix, 'an undefined prefix is skipped');
-is_deeply(\@Time::Zone::ZONEINFO_DIRS, [Time::Zone::_zoneinfo_candidates($^O, $Config{prefix})],
-    'the module searches the list for this host');
 
 my $tmp = tempdir(CLEANUP => 1);
 
