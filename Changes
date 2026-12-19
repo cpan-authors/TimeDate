@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+2.39      2026-12-18 21:57:54-07:00 America/Denver
+
   * fix: str2time/strptime reject a year below 1000 in the YYYY-MM-DD,
     compact YYYYMMDD and YYYY-Mon-DD forms, as the ISO ordinal and week-date
     forms already do; Time::Local read such a year as an offset, so 0500-01-01
