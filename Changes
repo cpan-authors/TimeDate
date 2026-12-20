@@ -8,6 +8,9 @@ Revision history for TimeDate distribution.
   * test: checks with dates before 1970, after 2038 or in the year 1000 skip
     where this perl's gmtime or Time::Local cannot handle them (MSWin32
     perl 5.8.9) (GH#181)
+  * test: t/epoch-zero.t picks a test zone the C library reads correctly at
+    epoch 0, and skips when none works; DragonFly and Haiku misread the
+    EST5EDT rule string (GH#180)
 
 2.39      2026-12-18 21:57:54-07:00 America/Denver
 
