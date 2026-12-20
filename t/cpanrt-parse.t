@@ -60,7 +60,8 @@ my $pre1970 = eval {
     );
 
   SKIP: {
-        skip "gmtime cannot handle dates before 1970 on this perl", scalar @cases unless $pre1970;
+        skip "gmtime or Time::Local cannot handle dates before 1970 on this perl", scalar @cases
+            unless $pre1970;
         for my $c (@cases) {
             my ($date, $expected_year, $desc) = @$c;
             my $t = str2time($date);

@@ -47,10 +47,15 @@ is(str2time("0500-W01-1", "GMT"), undef, "0500-W01-1 is rejected");
 is(str2time("0999-001", "GMT"),   undef, "0999-001 is rejected");
 is(str2time("0999-W01-1", "GMT"), undef, "0999-W01-1 is rejected");
 
-# Time::Local croaks on year 1000 where the epoch is a 32-bit integer.
-my $y1000 = eval { timegm(0, 0, 0, 1, 0, 1000) };
+# Time::Local croaks on year 1000 where the epoch is a 32-bit integer, and the
+# ISO week path reads that negative epoch back through gmtime().
+my $y1000 = eval {
+    my $t = timegm(0, 0, 0, 1, 0, 1000);
+    my @t = gmtime($t);
+    defined $t[5] && $t[5] == -900 ? $t : undef;
+};
 SKIP: {
-    skip "Time::Local cannot handle the year 1000 on this perl", 3
+    skip "gmtime or Time::Local cannot handle the year 1000 on this perl", 3
         unless defined $y1000;
     is(str2time("1000-W01-1", "GMT"), undef, "1000-W01-1 (30 December 999) is rejected");
     is(str2time("1000-001", "GMT"),   $y1000, "1000-001 is 1000-01-01");

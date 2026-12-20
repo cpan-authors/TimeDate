@@ -26,7 +26,8 @@ my $pre1970 = eval {
 
     # Canonical example from the original bug report (year 1963)
   SKIP: {
-        skip "gmtime cannot handle dates before 1970 on this perl", 1 unless $pre1970;
+        skip "gmtime or Time::Local cannot handle dates before 1970 on this perl", 1
+            unless $pre1970;
         my $t1963 = str2time("1963-12-31 23:59:59 UTC");
         my $got1963 = 1900 + (gmtime($t1963))[5];
         is($got1963, 1963, "GH#12: 1963-12-31 not mapped to 2063");

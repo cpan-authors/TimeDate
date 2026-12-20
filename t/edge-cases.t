@@ -140,7 +140,8 @@ ok(!defined str2time("not a date at all"), "str2time('not a date at all') return
     my $t69 = str2time("01 Jan 69 00:00:00 GMT");
     ok(defined $t69, "two-digit year '69' parses");
   SKIP: {
-        skip "gmtime cannot handle dates before 1970 on this perl", 1 unless $pre1970;
+        skip "gmtime or Time::Local cannot handle dates before 1970 on this perl", 1
+            unless $pre1970;
         my @gm69 = gmtime($t69);
         is($gm69[5] + 1900, 1969, "two-digit year '69' maps to 1969 (boundary)");
     }
