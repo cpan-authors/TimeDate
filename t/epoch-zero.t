@@ -21,13 +21,16 @@ my $has_tzset = eval { POSIX::tzset(); 1 };
 # Only core localtime/strftime run here, so Time::Zone's caches stay empty.
 my $est_off = -5 * 3600;
 my $est_zone;
+my @probe;
 if ($has_tzset) {
     for my $cand ('EST5EDT', 'EST5EDT,M3.2.0,M11.1.0', 'America/New_York') {
         local $ENV{TZ} = $cand;
         POSIX::tzset();
         my @lt = localtime 0;
         my $off = timegm(@lt[0 .. 4], $lt[5] + 1900);
-        if ($off == $est_off && !$lt[8] && POSIX::strftime('%Z', @lt) eq 'EST') { $est_zone = $cand; last }
+        my $name = POSIX::strftime('%Z', @lt);
+        push @probe, "$cand: off=$off isdst=$lt[8] name=$name";
+        if ($off == $est_off && !$lt[8] && $name eq 'EST') { $est_zone = $cand; last }
     }
     POSIX::tzset();
 }
@@ -35,7 +38,7 @@ if ($has_tzset) {
 # tz_local_offset caches per DST flag, so it runs first, under a fixed zone.
 SKIP: {
     skip 'POSIX::tzset is not available on this host', 2 unless $has_tzset;
-    skip 'the C library reads no EST zone as EST at epoch 0', 2 unless defined $est_zone;
+    skip "the C library reads no EST zone as EST at epoch 0 (@{[ join '; ', @probe ]})", 2 unless defined $est_zone;
     local $ENV{TZ} = $est_zone;
     POSIX::tzset();
     is(tz_local_offset(0), $est_off, "tz_local_offset at epoch 0 is the January offset ($est_zone)");
