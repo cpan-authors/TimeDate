@@ -115,7 +115,9 @@ sub {
       # Convert ISO week date to calendar date.
       # Jan 4 is always in ISO week 1. Find its ISO day-of-week,
       # then compute the target ordinal day and derive month/day.
-      my $jan4_t = timegm(0, 0, 12, 4, 0, $wk_y);
+      # Time::Local croaks for a year it cannot handle (32-bit perl: 1901..2038)
+      my $jan4_t = eval { local $SIG{__DIE__}; timegm(0, 0, 12, 4, 0, $wk_y) };
+      return unless defined $jan4_t;
       my $jan4_dow = (gmtime($jan4_t))[6] || 7;  # ISO: Mon=1..Sun=7
       my $ordinal = 4 + ($wk_n - 1) * 7 + $wk_d - $jan4_dow;
       my @cal = gmtime($jan4_t + ($ordinal - 4) * 86400);
