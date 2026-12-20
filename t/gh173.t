@@ -34,10 +34,15 @@ for my $s (
 }
 
 # Year 1000 is the first year Time::Local reads as an absolute year.
-my $y1000 = timegm(0, 0, 0, 1, 0, 1000);
-is(str2time("1000-01-01", "GMT"),  $y1000, "1000-01-01 still parses");
-is(str2time("10000101", "GMT"),    $y1000, "10000101 still parses");
-is(str2time("1000-jan-01", "GMT"), $y1000, "1000-jan-01 still parses");
+# Time::Local croaks on it where the epoch is a 32-bit integer.
+my $y1000 = eval { timegm(0, 0, 0, 1, 0, 1000) };
+SKIP: {
+    skip "Time::Local cannot handle the year 1000 on this perl", 3
+        unless defined $y1000;
+    is(str2time("1000-01-01", "GMT"),  $y1000, "1000-01-01 still parses");
+    is(str2time("10000101", "GMT"),    $y1000, "10000101 still parses");
+    is(str2time("1000-jan-01", "GMT"), $y1000, "1000-jan-01 still parses");
+}
 is(str2time("1970-01-01", "GMT"),  0,      "1970-01-01 still parses");
 is(str2time("19700101", "GMT"),    0,      "19700101 still parses");
 

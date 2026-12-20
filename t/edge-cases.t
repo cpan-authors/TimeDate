@@ -3,6 +3,14 @@ use warnings;
 use Test::More;
 use Date::Parse qw(str2time strptime);
 use Date::Language;
+use Time::Local ();
+
+# A date before 1970 fails where gmtime() returns an empty list for a
+# negative epoch (MSWin32) or where Time::Local croaks on it.
+my $pre1970 = eval {
+    my @t = gmtime(Time::Local::timegm(0, 0, 0, 1, 0, 1969));
+    defined $t[5] && $t[5] == 69;
+} ? 1 : 0;
 
 # --- Undef / empty / garbage inputs ---
 ok(!defined str2time(undef),           "str2time(undef) returns undef");
@@ -131,8 +139,11 @@ ok(!defined str2time("not a date at all"), "str2time('not a date at all') return
     # Boundary: 69 -> 1969, 68 -> 2068
     my $t69 = str2time("01 Jan 69 00:00:00 GMT");
     ok(defined $t69, "two-digit year '69' parses");
-    my @gm69 = gmtime($t69);
-    is($gm69[5] + 1900, 1969, "two-digit year '69' maps to 1969 (boundary)");
+  SKIP: {
+        skip "gmtime cannot handle dates before 1970 on this perl", 1 unless $pre1970;
+        my @gm69 = gmtime($t69);
+        is($gm69[5] + 1900, 1969, "two-digit year '69' maps to 1969 (boundary)");
+    }
 }
 
 # --- Time-only formats ---
