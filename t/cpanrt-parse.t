@@ -2,6 +2,14 @@ use strict;
 use warnings;
 use Test::More tests => 36;
 use Date::Parse qw(strptime str2time);
+use Time::Local ();
+
+# A date before 1970 fails where gmtime() returns an empty list for a
+# negative epoch (MSWin32) or where Time::Local croaks on it.
+my $pre1970 = eval {
+    my @t = gmtime(Time::Local::timegm(0, 0, 0, 1, 0, 1969));
+    defined $t[5] && $t[5] == 69;
+} ? 1 : 0;
 
 # RT#48164: Date::Parse unable to set seconds correctly
 {
@@ -51,15 +59,18 @@ use Date::Parse qw(strptime str2time);
         [ "1935-01-24 00:00:00 UTC", 1935, "year 1935 does not map to future" ],
     );
 
-    for my $c (@cases) {
-        my ($date, $expected_year, $desc) = @$c;
-        my $t = str2time($date);
-        if (!defined $t) {
-            fail("RT#53413: str2time('$date') returned undef");
-            next;
+  SKIP: {
+        skip "gmtime cannot handle dates before 1970 on this perl", scalar @cases unless $pre1970;
+        for my $c (@cases) {
+            my ($date, $expected_year, $desc) = @$c;
+            my $t = str2time($date);
+            if (!defined $t) {
+                fail("RT#53413: str2time('$date') returned undef");
+                next;
+            }
+            my $parsed_year = 1900 + (gmtime($t))[5];
+            is($parsed_year, $expected_year, "RT#53413: $desc");
         }
-        my $parsed_year = 1900 + (gmtime($t))[5];
-        is($parsed_year, $expected_year, "RT#53413: $desc");
     }
 
     # strptime() must return year as offset from 1900 with century captured separately

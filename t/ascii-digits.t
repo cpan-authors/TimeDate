@@ -46,9 +46,16 @@ is(str2time("0500-001", "GMT"),   undef, "0500-001 is rejected");
 is(str2time("0500-W01-1", "GMT"), undef, "0500-W01-1 is rejected");
 is(str2time("0999-001", "GMT"),   undef, "0999-001 is rejected");
 is(str2time("0999-W01-1", "GMT"), undef, "0999-W01-1 is rejected");
-is(str2time("1000-W01-1", "GMT"), undef, "1000-W01-1 (30 December 999) is rejected");
-is(str2time("1000-001", "GMT"), timegm(0, 0, 0, 1, 0, 1000), "1000-001 is 1000-01-01");
-is(str2time("1000-W01-3", "GMT"), timegm(0, 0, 0, 1, 0, 1000), "1000-W01-3 is 1000-01-01");
+
+# Time::Local croaks on year 1000 where the epoch is a 32-bit integer.
+my $y1000 = eval { timegm(0, 0, 0, 1, 0, 1000) };
+SKIP: {
+    skip "Time::Local cannot handle the year 1000 on this perl", 3
+        unless defined $y1000;
+    is(str2time("1000-W01-1", "GMT"), undef, "1000-W01-1 (30 December 999) is rejected");
+    is(str2time("1000-001", "GMT"),   $y1000, "1000-001 is 1000-01-01");
+    is(str2time("1000-W01-3", "GMT"), $y1000, "1000-W01-3 is 1000-01-01");
+}
 
 # ASCII forms still parse.
 is(str2time("1970-01-01", "GMT"),   0,     "1970-01-01");
