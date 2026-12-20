@@ -16,9 +16,10 @@ use Date::Format qw(time2str);
 # POSIX::tzset() dies on MSWin32 (GH#149): the zone cannot be switched there.
 my $has_tzset = eval { POSIX::tzset(); 1 };
 
-# The first TZ string the C library itself reads as EST at epoch 0: libcs
-# disagree on EST5EDT and its rule string (GH#175, GH#180). Only core
-# localtime runs here, so the tz_local_offset cache stays empty.
+# The first TZ string the C library itself reads as EST (offset and name) at
+# epoch 0: libcs disagree on EST5EDT and its rule string (GH#175, GH#180).
+# Only core localtime/strftime run here, so Time::Zone's caches stay empty.
+my $est_off = -5 * 3600;
 my $est_zone;
 if ($has_tzset) {
     for my $cand ('EST5EDT', 'EST5EDT,M3.2.0,M11.1.0', 'America/New_York') {
@@ -26,7 +27,7 @@ if ($has_tzset) {
         POSIX::tzset();
         my @lt = localtime 0;
         my $off = timegm(@lt[0 .. 4], $lt[5] + 1900);
-        if ($off == -5 * 3600 && !$lt[8]) { $est_zone = $cand; last }
+        if ($off == $est_off && !$lt[8] && POSIX::strftime('%Z', @lt) eq 'EST') { $est_zone = $cand; last }
     }
     POSIX::tzset();
 }
@@ -37,7 +38,7 @@ SKIP: {
     skip 'the C library reads no EST zone as EST at epoch 0', 2 unless defined $est_zone;
     local $ENV{TZ} = $est_zone;
     POSIX::tzset();
-    is(tz_local_offset(0), -5 * 3600, "tz_local_offset at epoch 0 is the January offset ($est_zone)");
+    is(tz_local_offset(0), $est_off, "tz_local_offset at epoch 0 is the January offset ($est_zone)");
     is(tz2zone(undef, 0), 'EST', "tz2zone at epoch 0 is the January name ($est_zone)");
 }
 POSIX::tzset() if $has_tzset;
