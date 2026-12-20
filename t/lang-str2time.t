@@ -5,7 +5,8 @@ use Date::Language;
 use Date::Parse;
 use Time::Local ();
 
-# Time::Local croaks on a date after 2038 where the epoch is a 32-bit integer.
+# Time::Local croaks on a date after 2038 where the epoch is a 32-bit integer,
+# and gmtime() cannot read one back there.
 my $post2038 = eval {
     my @t = gmtime(Time::Local::timegm(0, 0, 0, 15, 2, 2068));
     defined $t[5] && $t[5] == 168;
@@ -134,7 +135,7 @@ my $lang = Date::Language->new('English');
     # Also test years in the 2000s range
     for my $y (0, 1, 26, 50, 68) {
       SKIP: {
-        skip "Time::Local cannot handle dates after 2038 on this perl", 3
+        skip "gmtime or Time::Local cannot handle dates after 2038 on this perl", 3
             if $y > 38 && !$post2038;
         my $date = "15 Mar $y GMT";
         my $dp = str2time($date);
