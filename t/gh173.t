@@ -3,7 +3,9 @@ use warnings;
 use Test::More;
 use Date::Parse qw(str2time strptime);
 use Date::Language;
-use Time::Local qw(timegm);
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use TimeDatePlatform qw(year1000_epoch);
 
 # GH#173: a YYYY-MM-DD, compact YYYYMMDD or YYYY-Mon-DD date with a year
 # below 1000 landed in another century (0500 gave 2400, 0050 gave 2050):
@@ -34,8 +36,7 @@ for my $s (
 }
 
 # Year 1000 is the first year Time::Local reads as an absolute year.
-# Time::Local croaks on it where the epoch is a 32-bit integer.
-my $y1000 = eval { timegm(0, 0, 0, 1, 0, 1000) };
+my $y1000 = year1000_epoch();
 SKIP: {
     skip "Time::Local cannot handle the year 1000 on this perl", 3
         unless defined $y1000;

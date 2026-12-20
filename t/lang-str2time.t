@@ -3,14 +3,11 @@ use warnings;
 use Test::More;
 use Date::Language;
 use Date::Parse;
-use Time::Local ();
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use TimeDatePlatform qw(post2038_ok);
 
-# Time::Local croaks on a date after 2038 where the epoch is a 32-bit integer,
-# and gmtime() cannot read one back there.
-my $post2038 = eval {
-    my @t = gmtime(Time::Local::timegm(0, 0, 0, 15, 2, 2068));
-    defined $t[5] && $t[5] == 168;
-} ? 1 : 0;
+my $post2038 = post2038_ok();
 
 my $lang = Date::Language->new('English');
 
