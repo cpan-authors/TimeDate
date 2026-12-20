@@ -3,14 +3,11 @@ use warnings;
 use Test::More;
 use Date::Parse qw(str2time strptime);
 use Date::Language;
-use Time::Local ();
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use TimeDatePlatform qw(pre1970_ok);
 
-# A date before 1970 fails where gmtime() returns an empty list for a
-# negative epoch (MSWin32) or where Time::Local croaks on it.
-my $pre1970 = eval {
-    my @t = gmtime(Time::Local::timegm(0, 0, 0, 1, 0, 1969));
-    defined $t[5] && $t[5] == 69;
-} ? 1 : 0;
+my $pre1970 = pre1970_ok();
 
 # --- Undef / empty / garbage inputs ---
 ok(!defined str2time(undef),           "str2time(undef) returns undef");

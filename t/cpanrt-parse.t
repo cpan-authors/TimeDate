@@ -2,14 +2,11 @@ use strict;
 use warnings;
 use Test::More tests => 36;
 use Date::Parse qw(strptime str2time);
-use Time::Local ();
+use FindBin ();
+use lib "$FindBin::Bin/lib";
+use TimeDatePlatform qw(pre1970_ok);
 
-# A date before 1970 fails where gmtime() returns an empty list for a
-# negative epoch (MSWin32) or where Time::Local croaks on it.
-my $pre1970 = eval {
-    my @t = gmtime(Time::Local::timegm(0, 0, 0, 1, 0, 1969));
-    defined $t[5] && $t[5] == 69;
-} ? 1 : 0;
+my $pre1970 = pre1970_ok();
 
 # RT#48164: Date::Parse unable to set seconds correctly
 {
