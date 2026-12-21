@@ -2,6 +2,8 @@ Revision history for TimeDate distribution.
 
 {{$NEXT}}
 
+2.40      2026-12-20 19:32:23-07:00 America/Denver
+
   * fix: str2time() and strptime() return undef / an empty list instead of
     dying when Time::Local cannot handle the year (32-bit perl, e.g. MSWin32
     5.8.9) (GH#184)
