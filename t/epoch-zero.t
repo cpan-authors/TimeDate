@@ -16,9 +16,14 @@ use Date::Format qw(time2str);
 # POSIX::tzset() dies on MSWin32 (GH#149): the zone cannot be switched there.
 my $has_tzset = eval { POSIX::tzset(); 1 };
 
-# The first TZ string the C library itself reads as EST (offset and name) at
-# epoch 0: libcs disagree on EST5EDT and its rule string (GH#175, GH#180).
-# Only core localtime/strftime run here, so Time::Zone's caches stay empty.
+# The first TZ string the C library itself reads as EST at epoch 0: offset,
+# isdst and both of libc's name interfaces, strftime '%Z' and tzname()[0].
+# libcs disagree on EST5EDT and its rule string (GH#175, GH#180), and
+# tz2zone takes the name for an IANA zone from POSIX::tzname (via
+# _iana_tzname), so a candidate whose tzname is not EST would only move the
+# failure from the probe to test 2: reject it here instead.
+# Only core localtime/strftime/tzname run here, so Time::Zone's caches stay
+# empty.
 my $est_off = -5 * 3600;
 my $est_zone;
 my @probe;
@@ -29,8 +34,12 @@ if ($has_tzset) {
         my @lt = localtime 0;
         my $off = timegm(@lt[0 .. 4], $lt[5] + 1900);
         my $name = POSIX::strftime('%Z', @lt);
-        push @probe, "$cand: off=$off isdst=$lt[8] name=$name";
-        if ($off == $est_off && !$lt[8] && $name eq 'EST') { $est_zone = $cand; last }
+        my ($tzname) = POSIX::tzname();
+        push @probe, "$cand: off=$off isdst=$lt[8] name=$name tzname=$tzname";
+        if ($off == $est_off && !$lt[8] && $name eq 'EST' && $tzname eq 'EST') {
+            $est_zone = $cand;
+            last;
+        }
     }
     POSIX::tzset();
 }
